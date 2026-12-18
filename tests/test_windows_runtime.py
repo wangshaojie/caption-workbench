@@ -20,7 +20,8 @@ class WindowsRedistTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        base = Path(tmp.name)
+        # Match runtime.DESKTOP even when Windows returns a short or redirected TEMP path.
+        base = Path(tmp.name).resolve()
         self.target = base / "resources" / "x64"
         data = BytesIO()
         with ZipFile(data, "w") as archive:

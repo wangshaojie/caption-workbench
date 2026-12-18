@@ -84,7 +84,7 @@ CUE_ID 替换为 show 返回的字幕 ID。语言命令可重复传 --id、用 -
 ## 验证
 
 ~~~powershell
-python -m unittest discover -s tests -v
+python -X utf8 -m unittest discover -s tests -v
 Set-Location desktop
 npm.cmd test
 npm.cmd run build

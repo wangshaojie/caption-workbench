@@ -92,7 +92,7 @@ test('an optional developer resource provides Tiny without touching the download
   assert.equal((await store.list()).tiny.source,'missing');
 });
 
-test('automatic source selection retries the pinned official URL but rejects corrupt bytes',async t=>{
+test('automatic source selection tries ModelScope, HF Mirror and official URL but rejects corrupt bytes',async t=>{
   const urls=[];
   const {store}=await setup(t,async url=>{
     urls.push(url);
@@ -101,9 +101,32 @@ test('automatic source selection retries the pinned official URL but rejects cor
   assert.equal((await store.list()).tiny.ready,false);
   await assert.rejects(store.download('tiny',new AbortController().signal,()=>{},'faster-whisper','auto'),/校验失败/);
   const path='/Systran/faster-whisper-tiny/resolve/'+tiny.revision+'/config.json';
-  assert.deepEqual(urls,['https://hf-mirror.com'+path,'https://huggingface.co'+path]);
+  assert.deepEqual(urls,[
+    'https://modelscope.cn/models/Systran/faster-whisper-tiny/resolve/master/config.json',
+    'https://hf-mirror.com'+path,
+    'https://huggingface.co'+path,
+  ]);
   assert.equal(await store.find('tiny'),null);
   assert.deepEqual(await fs.readdir(store.directory('faster-whisper')),[]);
+});
+
+test('ModelScope is an explicit domestic source for faster-whisper only',async t=>{
+  const urls=[];
+  const {store}=await setup(t,async url=>{
+    urls.push(url);
+    return new Response(Buffer.alloc(10));
+  });
+  const signal=new AbortController().signal;
+  await assert.rejects(store.download('tiny',signal,()=>{},'faster-whisper','modelscope'),/校验失败/);
+  assert.deepEqual(urls,['https://modelscope.cn/models/Systran/faster-whisper-tiny/resolve/master/config.json']);
+  await assert.rejects(store.download('tiny',signal,()=>{},'whisper.cpp','modelscope'),/不支持/);
+  assert.equal(urls.length,1);
+  urls.length=0;
+  await assert.rejects(store.download('small',signal,()=>{},'whisper.cpp','auto'),/校验失败/);
+  assert.equal(urls[0],'https://hf-mirror.com/ggerganov/whisper.cpp/resolve/'+cpp.revision+'/ggml-small.bin');
+  urls.length=0;
+  await assert.rejects(store.download('zh_en',signal,()=>{},'translation','modelscope'),/校验失败/);
+  assert.deepEqual(urls,['https://argos-net.com/v1/translate-zh_en-1_9.argosmodel']);
 });
 
 test('manual mirror choice, cancellation and invalid sources never trigger fallback',async t=>{

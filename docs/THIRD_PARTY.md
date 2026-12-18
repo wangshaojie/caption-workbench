@@ -12,7 +12,7 @@
 | 推理及识别依赖（按需） | CTranslate2、SentencePiece、faster-whisper、PyAV、ONNX Runtime 等，文件名和 SHA-256 见 caption_workbench/components.json | 组件目录下 inference 和 asr 各版本中的 dist-info 与上游提供的许可文件 |
 | FFmpeg、FFprobe（按需） | [ffmpeg-binaries 1.1.0](https://pypi.org/project/ffmpeg-binaries/1.1.0/) 中的 Gyan 6.0 essentials 静态版，随附说明标记为 GPL v3，[对应提交](https://github.com/FFmpeg/FFmpeg/commit/ea3d24bbe3) | 组件目录下 media 版本文件夹内的 LICENSE、README.txt |
 | whisper.cpp | [b5907 Windows x64 CPU](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907) | whisper.cpp/win32-x64/LICENSE.txt |
-| 多语言 Tiny（按需） | [Systran/faster-whisper-tiny](https://huggingface.co/Systran/faster-whisper-tiny/tree/d90ca5fe260221311c53c58e660288d3deb8d356) 或 [whisper.cpp GGML](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) | 固定版本和文件摘要见 desktop/asr-catalog.json 与 desktop/whisper-cpp-catalog.json |
+| 多语言模型（按需，默认 Small） | [Systran/faster-whisper-small](https://huggingface.co/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120)（同时从魔搭 ModelScope 的 Systran/faster-whisper-small 镜像下载）或 [whisper.cpp GGML](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1)；Tiny、Base、Medium、Large v3 清单见目录文件 | 固定版本和文件摘要见 desktop/asr-catalog.json 与 desktop/whisper-cpp-catalog.json |
 
 ## 公开发布前的人工核对
 

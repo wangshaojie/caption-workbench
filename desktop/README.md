@@ -27,7 +27,7 @@ npm start
 
 ## 识别组件与 Windows 构建
 
-Windows 轻量版包含 Python 3.12、OpenCC、NumPy、py3langid 和 whisper.cpp CPU 程序。识别模型默认选用多语言 Tiny，所有模型均由用户主动下载或指定。识别页可一次准备所需的引擎和模型。选择「设置 → 识别模型」也可以单独下载其他模型，点击「设为默认」并保存。
+Windows 轻量版包含 Python 3.12、OpenCC、NumPy、py3langid 和 whisper.cpp CPU 程序。识别模型默认选用多语言 Small（均衡），所有模型均由用户主动下载或指定。识别页可一次准备所需的引擎和模型。选择「设置 → 识别模型」也可以单独下载其他模型，点击「设为默认」并保存。
 
 | 按需安装 | 首次下载量 | 触发位置 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Windows 轻量版包含 Python 3.12、OpenCC、NumPy、py3langid 和 whisper.cpp
 
 当前提供解压绿色版 ZIP 和 NSIS 安装版的构建配置。绿色版请保留可执行文件旁的 `portable.flag` 标记。选择程序目录内的文件夹时记录相对路径，移动整套程序后仍能找到模型。选择外部盘符会记录绝对路径。上述规则只控制模型和目录偏好。
 
-迁移会把两个引擎的完整模型、离线翻译包及可用的本地快照按清单复制到新目录，核对文件大小与摘要，保留原文件供其他程序和旧任务使用。跳过开发测试资源和无关文件。取消或失败时保留原目录设置。安装版在默认位置还会查找旧版用户数据目录下的 `models` 和 `HF_HOME/models`。从 0.3.1 起，卸载程序保留安装目录下的 `models`。模型根目录下各子目录的用途如下。
+迁移会把两个引擎的完整模型、离线翻译包及可用的本地快照按清单复制到新目录，核对文件大小与摘要，保留原文件供其他程序和旧任务使用。跳过开发测试资源和无关文件。取消或失败时保留原目录设置。安装版在默认位置还会查找旧版用户数据目录下的 `models` 和 `HF_HOME/models`。卸载程序默认保留安装目录下的 `models`；卸载时勾选「删除个人文件」并确认后，会一并删除模型、运行组件、用户数据，以及自定义模型/缓存目录中由本应用管理的文件。模型根目录下各子目录的用途如下。
 
 - faster-whisper 使用 `<模型根目录>/faster-whisper/<型号>/`。文件名与大小须符合 `asr-catalog.json`。保留对旧的 `faster-whisper-<型号>-<版本>` 文件夹和 Hub 快照的兼容。
 - whisper.cpp 使用 `<模型根目录>/whisper.cpp/ggml-<型号>.bin`。多语言模型清单固定在 `whisper-cpp-catalog.json`，文件来自 [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp/tree/main)。同名的两个引擎模型互不替代。首次启动不下载 GGML 模型。

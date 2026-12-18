@@ -6,7 +6,7 @@ import { w, go, locked, dropMedia, importMedia, openProject, showModal } from '.
 
 const dragging=ref(false)
 const projects=ref<RecentProject[]>([])
-const expanded=ref(localStorage.getItem('hide-recent')!=='1')
+const expanded=ref(localStorage.getItem('hide-recent')==='0')
 const time=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
 function toggleRecent() {
   expanded.value=!expanded.value

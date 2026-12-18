@@ -96,6 +96,13 @@ class MediaProcess(unittest.TestCase):
                  cancel=lambda: time.monotonic() - start > .1)
         self.assertLess(time.monotonic() - start, 5.)
 
+    def test_run_streams_stderr_lines_while_process_is_running(self):
+        lines = []
+        _run([sys.executable, "-c",
+              "import sys; print('first', file=sys.stderr, flush=True); print('second', file=sys.stderr, flush=True)"],
+             on_stderr_line=lines.append)
+        self.assertEqual([line.strip() for line in lines], ["first", "second"])
+
 
 class ASRAdapter(unittest.TestCase):
     def test_zero_duration_character_and_punctuation_share_a_real_word_time(self):
@@ -146,6 +153,30 @@ class ASRAdapter(unittest.TestCase):
         self.assertEqual([(w["start_ms"], w["end_ms"]) for w in result["words"]], [(2150, 2750), (2750, 3250)])
         self.assertEqual(result["cues"][0].source, "水流")
         self.assertEqual(events[-1], 1.)
+
+    def test_whisper_cpp_streams_progress_from_stderr(self):
+        events = []
+        command = {}
+
+        def fake_run(args, *, cancel=None, on_stderr_line=None, **options):
+            command["args"] = args
+            on_stderr_line("whisper_print_progress_callback: progress =  10%\n")
+            on_stderr_line("whisper_print_progress_callback: progress =  55%\n")
+            on_stderr_line("whisper_print_progress_callback: progress =  55%\n")
+            on_stderr_line("whisper_print_progress_callback: progress =  90%\n")
+            Path(args[args.index("-of") + 1] + ".json").write_text(
+                '{"result":{"language":"zh"},"transcription":[]}', encoding="utf-8")
+            return ""
+
+        with tempfile.TemporaryDirectory() as directory, patch("caption_workbench.media._run", side_effect=fake_run), \
+                patch("caption_workbench.media._executable", return_value="whisper-cli"):
+            audio = Path(directory) / "audio.wav"
+            audio.touch()
+            model = Path(directory) / "ggml-tiny.bin"
+            model.touch()
+            transcribe(audio, str(model), engine="whisper.cpp", progress=events.append)
+        self.assertIn("-pp", command["args"])
+        self.assertEqual(events, [.1, .55, .9, 1.])
 
     def test_cpp_results_skip_special_and_missing_times(self):
         payload = {"result": {"language": "en"}, "transcription": [

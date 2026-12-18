@@ -613,6 +613,8 @@ async function test() {
       },{folder:realpathSync(projects),asrDb});
       await page.reload();
       await button('最近工程').waitFor();
+      assert.equal(await page.locator('.recent-list button').count(),0);
+      await button('最近工程').click();
       assert.equal(await page.locator('.recent-list button').count(),2);
       await button('最近工程').click();
       assert.equal(await page.locator('.recent-list button').count(),0);

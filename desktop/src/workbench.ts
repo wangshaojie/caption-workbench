@@ -21,8 +21,8 @@ export const translationSpeeds={
   balanced:'均衡 · 每批 10 条，最多 6 批并发',
   fast:'极速 · 每批 14 条，最多 8 批并发',
 }
-// The old model field remembered the last dropdown choice, including the
-// previous Small fallback. Only explicit new defaults should override Tiny.
+// The old model field remembered the last dropdown choice. New profiles default
+// to the balanced Small model on both engines.
 export const engines:Engine[]=['faster-whisper','whisper.cpp']
 export const translationModes={online:'在线翻译',offline:'离线翻译',llm:'自定义大模型'}
 export type TranslationMode=keyof typeof translationModes
@@ -36,15 +36,24 @@ export const slowModelHint=(model:string)=>slowModels.some(name=>model.toLowerCa
   ? '当前模型的深度思考会让字幕处理明显变慢。同一服务地址下通常还有更快模型，例如 DeepSeek-Flash。'
   : ''
 export const modelKey=(engine:Engine)=>engine==='whisper.cpp'?'cppModel':'defaultModel'
-const initial = {defaultModel:'tiny', cppModel:'tiny', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
+const initial = {defaultModel:'small', cppModel:'small', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
   translator:'' as TranslationMode|'',autoOnlineTarget:true, translationSpeed:'balanced' as keyof typeof translationSpeeds,
   autoOptimize:true, optimization:{...defaultOptimization},
   output:'burn' as Output, softFormat:'mp4', fileFormat:'srt',
   stripPunctuation:false, style:{...baseStyle}, translationStyle:{...baseTranslationStyle}}
+const modelDefaultFlag='caption-model-default-v2'
 function preferences() {
   try {
-    const saved = JSON.parse(localStorage.getItem('caption-preferences') || '{}')
+    const raw = localStorage.getItem('caption-preferences')
+    const saved = JSON.parse(raw || '{}')
     delete saved.model
+    if(localStorage.getItem(modelDefaultFlag)!=='1') {
+      // Old profiles stored the previous Tiny default as if the user had chosen it.
+      if(saved.defaultModel==='tiny') saved.defaultModel='small'
+      if(saved.cppModel==='tiny') saved.cppModel='small'
+      localStorage.setItem(modelDefaultFlag,'1')
+      if(raw) localStorage.setItem('caption-preferences',JSON.stringify(saved))
+    }
     if(!engines.includes(saved.engine)) delete saved.engine
     if(!Object.hasOwn(translationModes,saved.translator)) delete saved.translator
     if(!Object.hasOwn(translationSpeeds,saved.translationSpeed)) delete saved.translationSpeed
@@ -683,7 +692,8 @@ export const review=reactive({
   revision:0, changes:[] as (Suggestion & {checked:boolean; original:Cue})[]
 })
 export function openOptimization({only=false,useService=false}={}) {
-  Object.assign(review,{only,revision:0,changes:[],glossary:useService?w.glossary:null,
+  const target=selected.value
+  Object.assign(review,{only:only&&!!target&&!target.locked,revision:0,changes:[],glossary:useService?w.glossary:null,
     options:{...prefs.optimization,ai:useService||prefs.optimization.ai}})
   showModal('optimize')
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { translator, translationModes, translationHint, canTranscribe, sourceLanguage } from './workbench'
 import TargetLanguage from './TargetLanguage.vue'
 import { AudioLines, Languages, SlidersHorizontal, ChevronDown, X, ListChecks, Settings, CircleCheck, SpellCheck } from 'lucide-vue-next'
-import { w, prefs, models, languages, locked, generating, currentJob, stageLabels, generate, chooseAux, language, jobAction, go, run, showModal, report, readyModels, refreshModels, sourceNames, download, catalog, cpuOnly, missingCli } from './workbench'
+import { w, prefs, models, languages, locked, generating, currentJob, stageLabels, clock, generate, chooseAux, language, jobAction, go, run, showModal, report, readyModels, refreshModels, sourceNames, download, catalog, cpuOnly, missingCli } from './workbench'
 import { runtimeInfo,needsEngine,prepareRecognition,runtimeTask,modelSize,showRuntime } from './workbench'
 import { bridge } from './bridge'
 const expanded=ref(false)
@@ -21,9 +21,62 @@ const installing=computed(()=>{
   if(runtimeTask.group) return {label:'正在安装引擎',done:runtimeTask.received,total:runtimeTask.total}
   if(download.id) return {label:'正在下载模型',done:download.received,total:model.value?.size||0}
 })
-onMounted(()=>refreshModels().catch(report))
 const progress=computed(()=>Math.round(100*Number(currentJob.value?.progress||0)))
 const stage=computed(()=>currentJob.value?.steps?.find(s=>s.status==='running')?.name||'')
+const transcribe=computed(()=>currentJob.value?.steps?.find(s=>s.name==='transcribe'))
+const audioProgress=computed(()=>transcribe.value?.status==='running'?Number(transcribe.value.progress||0):0)
+const tick=ref(Date.now())
+const startedAt=ref(0)
+const etaAt=ref(0)
+let sampleJob=''
+let samples:{t:number;p:number}[]=[]
+let timer:number
+function resetTracker() {
+  sampleJob=''
+  samples=[]
+  startedAt.value=0
+  etaAt.value=0
+}
+onMounted(()=>{
+  timer=window.setInterval(()=>{tick.value=Date.now()},1000)
+  void refreshModels().catch(report)
+})
+onUnmounted(()=>window.clearInterval(timer))
+// Estimate the remaining wall time from observed audio-timeline progress.
+watch(()=>[currentJob.value?.id,transcribe.value?.status,transcribe.value?.progress] as const,([id,status,p])=>{
+  if(!id||status!=='running') { resetTracker(); return }
+  if(sampleJob!==id) { resetTracker(); sampleJob=id; startedAt.value=Date.now() }
+  const value=Number(p||0)
+  if(value<=0) return
+  const now=Date.now()
+  const last=samples.at(-1)
+  if(last && value<=last.p+1e-6) return
+  samples.push({t:now,p:value})
+  while(samples.length>2 && now-samples[0].t>20000) samples.shift()
+  const first=samples[0], end=samples.at(-1)!
+  if(end.p>first.p && end.t-first.t>=3000) {
+    const rate=(end.p-first.p)/((end.t-first.t)/1000)
+    etaAt.value=Date.now()+((1-end.p)/rate)*1000
+  }
+},{flush:'sync',immediate:true})
+const totalMs=computed(()=>{
+  const payload=currentJob.value?.payload
+  const start=Number(payload?.start_ms), end=Number(payload?.end_ms)
+  if(Number.isFinite(start)&&Number.isFinite(end)&&end>start) return end-start
+  return w.duration||0
+})
+const processedMs=computed(()=>Math.max(0,Math.min(totalMs.value,audioProgress.value*totalMs.value)))
+const remainingMs=computed(()=>etaAt.value?Math.max(0,Math.ceil((etaAt.value-tick.value)/1000)*1000):0)
+const progressText=computed(()=>{
+  if(stage.value!=='transcribe') return ''
+  const elapsed=startedAt.value?Math.max(0,tick.value-startedAt.value):0
+  if(audioProgress.value<=0) return '正在加载模型或识别语音…'+(elapsed?' 已用时 '+clock(elapsed):'')
+  const parts=[totalMs.value>0
+    ?'已处理音频 '+clock(processedMs.value)+' / '+clock(totalMs.value)
+    :'已处理音频 '+Math.round(audioProgress.value*100)+'%']
+  parts.push(etaAt.value?(remainingMs.value>0?'预计剩余 '+clock(remainingMs.value):'即将完成'):'已用时 '+clock(elapsed))
+  return '正在识别语音 · '+parts.join(' · ')
+})
 </script>
 <template>
   <div class="pane">
@@ -31,7 +84,7 @@ const stage=computed(()=>currentJob.value?.steps?.find(s=>s.status==='running')?
     <div class="job" v-if="currentJob">
       <div class="between"><b>{{stageLabels[stage]||({failed:'识别失败',cancelled:'已取消'} as Record<string,string>)[currentJob.status]||'准备识别'}}</b>{{progress}}%</div>
       <progress max="100" :value="progress"/>
-      <p v-if="stage==='transcribe'">正在加载模型或识别语音，长视频需要更多时间。</p>
+      <p v-if="stage==='transcribe'">{{progressText}}</p>
       <p class="error" v-if="currentJob.error">{{currentJob.error}}</p>
       <button v-if="generating" @click="jobAction(currentJob,'cancel')" :disabled="!!w.busy||currentJob.cancel_requested">
         {{currentJob.cancel_requested?'正在取消…':'取消识别'}}

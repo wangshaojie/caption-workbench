@@ -27,6 +27,13 @@ function definition(name, engine) {
 function sizeOf(files) {
   return Object.values(files).reduce((sum,[size])=>sum+size,0);
 }
+function modelUrl(host,repo,revision,file) {
+  // ModelScope mirrors the faster-whisper repositories on its master branch.
+  // Files are still verified against the size and digest pinned in asr-catalog.json.
+  return host==='modelscope'
+    ?'https://modelscope.cn/models/'+repo+'/resolve/master/'+file
+    :'https://'+host+'/'+repo+'/resolve/'+revision+'/'+file;
+}
 function fileHash(size,digest) {
   // The Hub publishes SHA-256 for LFS objects and Git blob IDs for small files.
   return digest.length===64 ? createHash('sha256') : createHash('sha1').update('blob '+size+'\0');
@@ -102,13 +109,18 @@ function modelStore(base, hub, fetchFile, bundledTiny, previousBases=[]) {
     const location=await locate(name,engine);
     if(location.path) return;
     if(location.source==='incomplete') throw Error('模型文件不完整或版本不符，请先移出原文件再下载');
-    if(!['auto','mirror','official'].includes(source)) throw Error('不支持的模型下载源');
-    const hosts=source==='auto'?['hf-mirror.com','huggingface.co']:[source==='mirror'?'hf-mirror.com':'huggingface.co'];
+    if(!['auto','modelscope','mirror','official'].includes(source)) throw Error('不支持的模型下载源');
+    // Argos translation packs have a single pinned host and ignore the ASR source choice.
+    if(spec.downloadUrl) return install({...spec,host:'argos-net.com'},engine,signal,progress);
+    if(source==='modelscope' && engine!==FASTER)
+      throw Error('不支持的模型下载源：魔搭 ModelScope 仅提供 faster-whisper 模型，请改用自动或 HF Mirror');
+    const choices=source==='auto'?(engine===FASTER?['modelscope','mirror','official']:['mirror','official']):[source];
+    const hosts=choices.map(key=>key==='modelscope'?'modelscope':key==='mirror'?'hf-mirror.com':'huggingface.co');
     for(const host of hosts) {
       try {
         return await install({...spec,host},engine,signal,progress);
       } catch(err) {
-        if(signal.aborted || spec.downloadUrl || host===hosts.at(-1) || err.code || !err.retrySource) throw err;
+        if(signal.aborted || host===hosts.at(-1) || err.code || !err.retrySource) throw err;
         progress(0,sizeOf(spec.files));
       }
     }
@@ -139,7 +151,7 @@ function modelStore(base, hub, fetchFile, bundledTiny, previousBases=[]) {
     let received=0, last=0;
     for (const [file,[size,digest]] of Object.entries(files)) {
       signal.throwIfAborted();
-      const url = downloadUrl || 'https://'+host+'/'+repo+'/resolve/'+revision+'/'+file;
+      const url = downloadUrl || modelUrl(host,repo,revision,file);
       const temp = join(folder,file);
       const timeout = new AbortController();
       const stop = AbortSignal.any([signal,timeout.signal]);

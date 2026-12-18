@@ -53,7 +53,7 @@ watch([rowHeight,()=>visible.value.length],()=>{
       <button class="review-badge" v-if="reviewPending.length||w.reviewFilter" :class="{on:w.reviewFilter}"
         :title="w.reviewFilter?'显示全部字幕':'只看待复核的字幕'" @click="w.reviewFilter=!w.reviewFilter">待复核 {{reviewPending.length}}</button>
       <label class="search"><Search/><input type="search" v-model="w.query" aria-label="搜索字幕" placeholder="搜索字幕内容…"></label>
-      <button class="optimize" :disabled="locked||!cues.length" @click="openOptimization()"><SpellCheck/>文本优化</button>
+      <button class="optimize" :disabled="locked||!cues.length" @click="openOptimization({only:true})"><SpellCheck/>文本优化</button>
       <button :disabled="locked" @click="showModal('qc')"><ShieldCheck/>质检 {{w.state?.pending.length||''}}</button>
       <button :disabled="locked" @click="showModal('history')"><History/>历史</button>
       <button :disabled="locked" @click="showModal('tools')"><Ellipsis/>更多</button>

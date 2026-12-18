@@ -42,6 +42,25 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.jobs.run(jid, {})["status"], "succeeded")
         self.assertEqual(calls, ["finalize"])
 
+    def test_media_progress_weights_transcription_over_brief_steps(self):
+        jid = self.jobs.create("media", {}, ["probe", "extract", "transcribe", "commit"])
+        seen = {}
+
+        def transcribe(ctx):
+            ctx.report(.5)
+            seen["progress"] = self.jobs.get(jid)["progress"]
+            return {"ok": True}
+
+        state = self.jobs.run(jid, {
+            "probe": lambda ctx: None,
+            "extract": lambda ctx: None,
+            "transcribe": transcribe,
+            "commit": lambda ctx: None,
+        })
+        self.assertEqual(state["status"], "succeeded", state["error"])
+        self.assertAlmostEqual(seen["progress"], .02 + .05 + .90 * .5)
+        self.assertEqual(state["progress"], 1)
+
     def test_resume_after_failure_and_targeted_rerun(self):
         jid = self.jobs.create("pipeline", {}, ["prepare", "work", "export"])
         calls = []

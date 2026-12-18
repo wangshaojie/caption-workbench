@@ -4,7 +4,7 @@ export type Engine = 'faster-whisper'|'whisper.cpp'
 export type ModelKind = Engine|'translation'
 export type RuntimeGroup='media'|'inference'|'asr'
 export type Mirror='auto'|'tsinghua'|'aliyun'|'official'
-export type ModelSource='auto'|'mirror'|'official'
+export type ModelSource='auto'|'modelscope'|'mirror'|'official'
 export interface RuntimeInfo {
   groups:Record<RuntimeGroup,{source:'local'|'installed'|'missing';size:number}>
   home:string;warning?:string;python:string;supported:boolean;managed:boolean;cpp:ModelLocations['runtime']

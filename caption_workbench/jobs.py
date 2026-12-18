@@ -18,6 +18,18 @@ from typing import Any, Callable, Iterable, Mapping
 from uuid import uuid4
 
 
+# Media recognition is dominated by transcription; probe/extract/commit are brief.
+_MEDIA_WEIGHTS = {"probe": .02, "extract": .05, "transcribe": .90, "commit": .03}
+
+
+def _job_progress(kind: str, steps: list[dict]) -> float:
+    if not steps:
+        return 0.0
+    weights = [(_MEDIA_WEIGHTS.get(s["name"], 1.0) if kind == "media" else 1.0) for s in steps]
+    total = sum(weights)
+    return sum(float(s["progress"]) * w for s, w in zip(steps, weights)) / total
+
+
 class JobError(ValueError):
     """Invalid operation or missing job."""
 
@@ -154,7 +166,7 @@ class JobStore:
             "kind": row["kind"],
             "payload": _decode(row["payload"]),
             "status": row["status"],
-            "progress": sum(s["progress"] for s in steps) / len(steps),
+            "progress": _job_progress(row["kind"], steps),
             "result": _decode(row["result"]),
             "error": row["error"],
             "created_at": row["created_at"],

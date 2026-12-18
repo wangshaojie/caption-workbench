@@ -44,7 +44,7 @@ function setDefault(engine:Engine,id:string) {
 }
 function chooseAvailable() {
   const key=modelKey(options.engine)
-  if(!w.catalogs[options.engine][options[key]]?.ready) options[key]=available(options.engine)[0]||'tiny'
+  if(!w.catalogs[options.engine][options[key]]?.ready) options[key]=available(options.engine)[0]||'small'
 }
 onMounted(async()=>{
   if(!runtimeInfo.value) void refreshRuntime().catch(report)

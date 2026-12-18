@@ -379,7 +379,7 @@ ipcMain.handle('caption:download-model', async (event,name,engine,source) => {
     catch(err) {
       if(err.code || /^(模型|磁盘|下载的|不支持)/.test(err.message)) throw err;
       if(engine==='translation') throw Error('下载失败，请检查能否访问 argos-net.com 或使用手动安装');
-      throw Error('下载失败，请检查能否访问 Hugging Face，或在高级设置中选择本地模型目录');
+      throw Error('下载失败，请检查网络或在「运行环境」切换下载源，也可以在高级设置中选择本地模型目录');
     }
     return true;
   });

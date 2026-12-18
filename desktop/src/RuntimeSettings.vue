@@ -67,12 +67,13 @@ watch([selected,componentMirror,details,info],async (_,__,onCleanup)=>{
         <option value="official">PyPI 官方源</option>
       </select></label>
       <label>识别模型下载源<select v-model="modelSource">
-        <option value="auto">自动 · 镜像优先</option>
+        <option value="auto">自动 · 国内优先</option>
+        <option value="modelscope">魔搭 ModelScope</option>
         <option value="mirror">HF Mirror</option>
         <option value="official">Hugging Face</option>
       </select></label>
     </div>
-    <p>下载源立即生效。自动模式在连接或校验失败后尝试其他源。</p>
+    <p>下载源立即生效。自动模式会先试魔搭 ModelScope（仅 faster-whisper 模型），再依次尝试 HF Mirror 和 Hugging Face，连接或校验失败后自动换下一个源。</p>
     <button v-if="info.supported" class="link manual" type="button" @click="details=!details" :aria-expanded="details">
       组件目录与手动安装<ChevronDown/>
     </button>

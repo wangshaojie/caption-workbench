@@ -7,9 +7,11 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from typing import Callable, TextIO
 
 from .subtitles import Cue
@@ -45,34 +47,70 @@ def _check_cancel(cancel: Cancel | None) -> None:
 
 
 def _run(args: list[str], *, cwd: Path | None = None, cancel: Cancel | None = None,
-         progress_stream: TextIO | None = None) -> str:
+         progress_stream: TextIO | None = None,
+         on_stderr_line: Callable[[str], None] | None = None) -> str:
     _check_cancel(cancel)
     if progress_stream is not None:
         # Stream FFmpeg's machine-readable updates directly to the caller, while
         # keeping its diagnostics in our separate stderr pipe for MediaError.
         args = [args[0], "-nostats", "-progress", "pipe:1", *args[1:]]
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    # When a caller consumes stderr lines live, do not capture unused stdout in a
+    # pipe (verbose tools could block once the pipe buffer fills).
+    stdout_target = progress_stream if progress_stream is not None else (
+        subprocess.DEVNULL if on_stderr_line is not None else subprocess.PIPE)
     with subprocess.Popen(
-        args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=progress_stream if progress_stream is not None else subprocess.PIPE,
+        args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=stdout_target,
         stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
         creationflags=creationflags,
     ) as process:
-        try:
-            while True:
-                _check_cancel(cancel)
-                try:
-                    stdout, stderr = process.communicate(timeout=0.25)
-                    break
-                except subprocess.TimeoutExpired:
-                    continue
-        except BaseException:
-            process.terminate()
+        if on_stderr_line is not None:
+            errors: list[str] = []
+            def pump():
+                for line in process.stderr:
+                    errors.append(line)
+                    try:
+                        on_stderr_line(line)
+                    except Exception:
+                        pass
+            reader = threading.Thread(target=pump, daemon=True)
+            reader.start()
             try:
-                process.communicate(timeout=2)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.communicate()
-            raise
+                while True:
+                    _check_cancel(cancel)
+                    try:
+                        process.wait(timeout=0.25)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+            except BaseException:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                reader.join(timeout=1)
+                raise
+            reader.join()
+            stdout, stderr = "", "".join(errors)
+        else:
+            try:
+                while True:
+                    _check_cancel(cancel)
+                    try:
+                        stdout, stderr = process.communicate(timeout=0.25)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+            except BaseException:
+                process.terminate()
+                try:
+                    process.communicate(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+                raise
         if process.returncode:
             command = Path(args[0]).name
             raise MediaError(f"{command} 退出码 {process.returncode}：{stderr.strip()[-1600:]}")
@@ -428,7 +466,20 @@ def _whisper_cpp(audio: Path, model: str, language: str | None, device: str, bea
         vad_model = os.getenv("CAPTION_WHISPER_VAD_MODEL")
         if vad and vad_model:
             args += ["--vad", "--vad-model", str(_path(vad_model))]
-        _run(args, cancel=cancel)
+        on_line = None
+        if progress is not None:
+            args.append("-pp")
+            last = [-1]
+            def on_line(line: str):
+                found = re.search(r"progress\s*=\s*(\d+)%", line)
+                if not found:
+                    return
+                percent = min(99, max(0, int(found.group(1))))
+                if percent <= last[0]:
+                    return
+                last[0] = percent
+                progress(percent / 100)
+        _run(args, cancel=cancel, on_stderr_line=on_line)
         try:
             data = json.loads(output_base.with_suffix(".json").read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as e:

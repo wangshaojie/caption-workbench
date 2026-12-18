@@ -53,13 +53,13 @@ async function smoke() {
     await page.waitForFunction(()=>document.querySelector('video')?.duration>0,{},{timeout:160000});
     assert.equal((await info()).groups.media.source,'installed');
     console.log('Fresh import, pinned FFmpeg, automatic return to the chosen video passed.');
-    const prepare=page.getByRole('button',{name:/安装引擎和 Tiny/});
+    const prepare=page.getByRole('button',{name:/安装引擎和 Small/});
     await prepare.waitFor();
     assert.equal(await page.locator('aside .install-path').count(),0);
     if(cpp) {
       await btn('高级设置').click();
       await page.getByRole('combobox',{name:'识别引擎'}).selectOption('whisper.cpp');
-      await page.getByRole('button',{name:/下载 Tiny 模型/}).waitFor();
+      await page.getByRole('button',{name:/下载 Small 模型/}).waitFor();
       const folder=(await page.evaluate(()=>window.caption.modelLocations())).directories['whisper.cpp'];
       assert.equal(await page.locator('aside .install-path').count(),0);
       await fs.mkdir(folder,{recursive:true});
@@ -75,7 +75,7 @@ async function smoke() {
       assert.equal(await page.locator('aside .install-path').count(),0);
       await waitForStep('.model-ready');
       assert.ok(Object.values((await info()).groups).every(g=>g.source==='installed'));
-      console.log('Installed ASR, shared inference and Tiny.');
+      console.log('Installed ASR, shared inference and Small.');
     }
     await page.getByLabel('视频语言').selectOption('en');
     await btn('生成字幕').click();
@@ -90,7 +90,7 @@ async function smoke() {
     assert.equal(groups.media.source,'installed');
     for(const key of ['inference','asr']) assert.equal(groups[key].source,cpp?'missing':'installed');
     const models=await page.evaluate(engine=>window.caption.asrModels(engine),cpp?'whisper.cpp':'faster-whisper');
-    assert.equal(models.tiny.source,'download');
+    assert.equal(models[cpp?'tiny':'small'].source,'download');
     console.log('Local recognition, hard subtitle MP4 and persistence passed.');
   } catch(error) {
     if(page) console.error((await page.locator('body').innerText()).slice(-1200));

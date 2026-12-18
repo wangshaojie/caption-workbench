@@ -20,7 +20,8 @@ export interface ServiceDraft { url:string; model:string; key:string; clear:bool
 export type TranslationTestResult = {original:string;translated:string;elapsedMs:number}|{error:string;elapsedMs?:number}
 export interface Result { code:number; data:unknown; error:string }
 interface SubtitleText { source:string; translations:Record<string,string> }
-export interface Cue extends SubtitleText { id:string; start_ms:number; end_ms:number; plain:SubtitleText; dubbing?:Record<string,string>; locked:boolean; review:string }
+export interface ReviewPending { translation:string[]; dubbing:string[] }
+export interface Cue extends SubtitleText { id:string; start_ms:number; end_ms:number; plain:SubtitleText; dubbing?:Record<string,string>; locked:boolean; review:string; pending?:ReviewPending }
 export interface Pending { line:number; text:string; coverage:number; reason:string }
 export interface Project { revision:number; media?:string|null; media_matches?:boolean; audio_track?:number; source_language?:string|null; cues:Cue[]; pending:Pending[] }
 export interface Issue { code:string; level:string; detail?:string; time_ms?:number; cue_id?:string; line?:number; reason?:string; text?:string }
@@ -53,7 +54,7 @@ declare global {
       cancelLanguage():Promise<void>;
       cancelExport():Promise<void>;
       command(name:string, data:Record<string,unknown>, progress?:
-        ((done:number,total:number)=>void) | ((processedMs:number,finishing:boolean)=>void)):Promise<Result>;
+        ((done:number,total:number,batch?:number,workers?:number)=>void) | ((processedMs:number,finishing:boolean)=>void)):Promise<Result>;
     }
   }
 }

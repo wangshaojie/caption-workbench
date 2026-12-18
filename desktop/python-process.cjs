@@ -57,8 +57,8 @@ async function invokePython(args, { cwd, env, worker = false, timeout = 120000, 
         readVideoProgress(result.child.stderr,onVideoProgress);
       } else if(onProgress && result.child.stderr) {
         createInterface({input:result.child.stderr}).on('line',line=>{
-          const counts=/^(\d+)\/(\d+)$/.exec(line);
-          if(counts) onProgress(Number(counts[1]),Number(counts[2]));
+          const counts=/^(\d+)\/(\d+)(?: batch=(\d+)| workers=(\d+))?$/.exec(line);
+          if(counts) onProgress(Number(counts[1]),Number(counts[2]),Number(counts[3]||0),Number(counts[4]||0));
         });
       }
       // Pass review selections over a pipe, outside Windows command-line limits.

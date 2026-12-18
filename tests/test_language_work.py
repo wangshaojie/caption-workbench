@@ -10,7 +10,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from caption_workbench.language_work import (
-    LanguageCancelled, LanguageError, Provider, TranslationMemory,
+    BatchRejected, LanguageCancelled, LanguageError, Provider, TranslationMemory,
     load_glossary, run_language, segment_words,
 )
 from caption_workbench.subtitles import Cue
@@ -27,6 +27,38 @@ class Fake:
 
 
 class LanguageTests(unittest.TestCase):
+    def test_model_json_accepts_one_complete_object_but_never_merges_or_guesses(self):
+        good = '{"items":[{"id":"a","text":"a {quote}"}]}'
+        for bad in [good + good, '[' + good + ']', good + '{', '<think>' + good,
+                    '{"items":[],"items":[{"id":"a","text":"duplicate"}]}',
+                    '{"items":[{"id":"a","text":"one"},{"id":"a","text":"two"}]}',
+                    '{"items":[{"id":"a","text":"\\ud800"}]}']:
+            with self.subTest(reply=bad):
+                provider = Fake()
+                with patch.object(provider, "complete", return_value=bad) as call, \
+                        self.assertRaises(LanguageError):
+                    run_language(self.cues, provider=provider, mode="translate", language="en", cue_ids=["a"])
+                self.assertEqual(call.call_count, 2)
+        with patch.object(Fake, "complete", side_effect=["unfinished", "\ufeff\n\x60\x60\x60json\n"+good+"\n\x60\x60\x60"]) as call:
+            result = run_language(self.cues, provider=Fake(), mode="translate", language="en", cue_ids=["a"])
+            self.assertEqual(result[0].translations["en"], "a {quote}")
+            self.assertEqual(call.call_count, 2)
+
+    def test_split_on_truncation_but_never_on_unauthorized_or_quota(self):
+        provider = Provider("http://localhost/v1", "test")
+        for status in (401, 402):
+            error = HTTPError(provider.endpoint, status, "private", {}, io.BytesIO())
+            with patch.object(provider, "_open", side_effect=error) as call, self.assertRaises(LanguageError):
+                run_language(self.cues, provider=provider, mode="translate", language="en")
+            call.assert_called_once()
+        def reply(cid):
+            item = {"id":cid, "text":"complete"}
+            return io.BytesIO(json.dumps({"choices":[{"message":{"content":json.dumps({"items":[item]})}}]}).encode())
+        cutoff = io.BytesIO(b'{"choices":[{"finish_reason":"length","message":{"content":""}}]}')
+        with patch.object(provider, "_open", side_effect=[cutoff, reply("a"), reply("c")]):
+            result = run_language(self.cues, provider=provider, mode="translate", language="en")
+        self.assertEqual([c.translations.get("en") for c in result], ["complete", None, "complete"])
+
     def setUp(self):
         self.cues = [
             Cue(100, 850, "甲，过汾河", id="a"),
@@ -48,7 +80,9 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual([(x.id, x.start_ms, x.end_ms) for x in output],
                          [(x.id, x.start_ms, x.end_ms) for x in self.cues])
         item = fake.calls[0][1]["items"][0]
-        self.assertEqual(item["after"], [{"source": "乙"}, {"source": "丙"}])
+        self.assertNotIn("before", item)
+        self.assertNotIn("after", item)
+        self.assertEqual(fake.calls[0][1]["context"]["after"], [{"source": "乙"}, {"source": "丙"}])
         self.assertEqual([[c.id for c in batch] for batch in batches], [["a"]])
         self.assertEqual(progress, [(0, 1), (1, 1)])
 
@@ -100,7 +134,8 @@ class LanguageTests(unittest.TestCase):
             memory = TranslationMemory(Path(tmp)/"tm.sqlite")
             fake = Fake()
             progress = []
-            args = dict(provider=fake, mode="translate", language="en", batch_size=1, memory=memory)
+            args = dict(provider=fake, mode="translate", language="en", batch_size=1, memory=memory,
+                        speed="stable")
             with self.assertRaises(LanguageCancelled):
                 run_language(self.cues, **args, on_progress=lambda i,n: progress.append(i),
                              should_cancel=lambda: 1 in progress)
@@ -209,6 +244,38 @@ class ProviderTests(unittest.TestCase):
         with patch.object(provider, "_open", side_effect=TimeoutError()):
             with self.assertRaisesRegex(LanguageError, "响应超时"):
                 provider.complete("test", {})
+
+    def test_base_resp_business_error_is_classified_without_the_provider_text(self):
+        provider = Provider("http://localhost:8080/v1", "test", retries=0)
+        cases = [(1026, BatchRejected, "涉敏"), (1027, BatchRejected, "涉敏"),
+                 (1039, BatchRejected, "长度限制"), (1008, LanguageError, "余额或额度不足"),
+                 (1004, LanguageError, "API 密钥无效"), (2013, LanguageError, "请求参数")]
+        for code, kind, message in cases:
+            with self.subTest(code=code):
+                body = json.dumps({"base_resp": {"status_code": code, "status_msg": "private text"},
+                                   "choices": []}).encode()
+                provider._open = lambda *args, **kw: io.BytesIO(body)
+                with self.assertRaises(kind) as caught:
+                    provider.complete("test", {})
+                self.assertIn(message, str(caught.exception))
+                self.assertNotIn("private text", str(caught.exception))
+
+    def test_base_resp_transient_error_is_retried_and_successful_status_is_ignored(self):
+        provider = Provider("http://localhost:8080/v1", "test", retries=1)
+        failing = json.dumps({"base_resp": {"status_code": 1000, "status_msg": "private text"},
+                              "choices": []}).encode()
+        good = json.dumps({"base_resp": {"status_code": 0, "status_msg": ""},
+                           "choices": [{"message": {"content": '{"items":[]}'}}]}).encode()
+        calls = []
+
+        def mock_open(req, **kwargs):
+            calls.append(req)
+            return io.BytesIO(failing if len(calls) == 1 else good)
+
+        provider._open = mock_open
+        with patch.dict(os.environ, {"CAPTION_LLM_API_KEY": "test-key"}):
+            self.assertEqual(provider.complete("test", {}), '{"items":[]}')
+        self.assertEqual(len(calls), 2)
 
 
 if __name__ == "__main__":

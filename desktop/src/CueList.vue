@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Search, ShieldCheck, History, Ellipsis, Lock, Pencil, AlertCircle, SpellCheck } from 'lucide-vue-next'
-import { w, cues, target, clock, locked, select, showModal, openOptimization, subtitleText } from './workbench'
+import { w, cues, target, clock, locked, select, showModal, openOptimization, subtitleText, reviewPending } from './workbench'
 const rows=computed(()=>cues.value.map(cue=>({cue,text:subtitleText(cue)})))
+const pendingIds=computed(()=>new Set(reviewPending.value.map(c=>c.id)))
 const visible=computed(()=>{
   const q=w.query.toLowerCase().trim()
-  return q?rows.value.filter(({text})=>[text.source,...Object.values(text.translations)].some(s=>s.toLowerCase().includes(q))):rows.value
+  let list=rows.value
+  if(w.reviewFilter) list=list.filter(({cue})=>pendingIds.value.has(cue.id))
+  if(q) list=list.filter(({text})=>[text.source,...Object.values(text.translations)].some(s=>s.toLowerCase().includes(q)))
+  return list
 })
 const list=ref<HTMLElement>()
 const scroll=ref(0),height=ref(400)
@@ -46,6 +50,8 @@ watch([rowHeight,()=>visible.value.length],()=>{
   <section class="cue-panel">
     <div class="cue-head row">
       <h2 :title="w.project?.name">字幕列表<span>{{cues.length}}</span></h2>
+      <button class="review-badge" v-if="reviewPending.length||w.reviewFilter" :class="{on:w.reviewFilter}"
+        :title="w.reviewFilter?'显示全部字幕':'只看待复核的字幕'" @click="w.reviewFilter=!w.reviewFilter">待复核 {{reviewPending.length}}</button>
       <label class="search"><Search/><input type="search" v-model="w.query" aria-label="搜索字幕" placeholder="搜索字幕内容…"></label>
       <button class="optimize" :disabled="locked||!cues.length" @click="openOptimization()"><SpellCheck/>文本优化</button>
       <button :disabled="locked" @click="showModal('qc')"><ShieldCheck/>质检 {{w.state?.pending.length||''}}</button>
@@ -66,7 +72,7 @@ watch([rowHeight,()=>visible.value.length],()=>{
         </button>
       </div>
       <div v-if="stop<visible.length" aria-hidden="true" :style="{height:(visible.length-stop)*rowHeight+'px'}"/>
-      <p v-if="!visible.length">{{w.query?'没有匹配的字幕':'暂无已定时字幕，请到质检中校对。'}}</p>
+      <p v-if="!visible.length">{{w.reviewFilter?'没有待复核的字幕':w.query?'没有匹配的字幕':'暂无已定时字幕，请到质检中校对。'}}</p>
     </div>
   </section>
 </template>

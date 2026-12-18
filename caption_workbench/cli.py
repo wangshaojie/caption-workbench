@@ -9,7 +9,7 @@ import re
 import sqlite3
 import sys
 
-from . import __version__, project
+from . import __version__, project, review
 from .alignment import align_lines
 from .commands import add_parsers, extended_run
 from .subtitles import check, parse_subtitles, plain_text, render
@@ -130,7 +130,8 @@ def run(a):
             print(dumps({"language": project.source_language(db) or detect_language(project.read(db)[1])}))
         else:
             v, cues, pending = project.read(db)
-            payload = {"schema_version": project.SCHEMA, "revision": v, "media": project.media_source(db), "cues": [asdict(c) for c in cues], "pending": pending}
+            payload = {"schema_version": project.SCHEMA, "revision": v, "media": project.media_source(db),
+                       "cues": [dict(asdict(c), pending=review.pending_payload(c)) for c in cues], "pending": pending}
             if a.command == "show":
                 payload["audio_track"] = project.audio_track(db)
                 payload["source_language"] = project.source_language(db)

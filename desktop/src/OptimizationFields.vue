@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Monitor, SpellCheck } from 'lucide-vue-next'
-import { w, type Optimization } from './workbench'
+import { w, correctionSpeeds, type Optimization } from './workbench'
 defineProps<{options:Optimization;defaults?:boolean}>()
 defineEmits<{service:[]}>()
 </script>
@@ -14,6 +14,12 @@ defineEmits<{service:[]}>()
     <template v-else>
       <p>结合前后文校正同音错字、专有名词和标点。会向所选服务发送字幕、相邻原文、主题和术语，可能产生费用。</p>
       <button type="button" class="link" @click="$emit('service')">{{w.service.ready?'使用大模型 · '+w.service.model:'配置大模型'}}</button>
+      <label class="between speed">处理速度
+        <select v-model="options.speed" aria-label="处理速度">
+          <option v-for="(label,id) in correctionSpeeds" :key="id" :value="id">{{label}}</option>
+        </select>
+      </label>
+      <p>{{defaults?'保存后用于自动校正和手动预览。':'仅用于本次校正。'}}{{options.speed==='stable'?'遇到服务限流会等待后重试。':'遇到服务限流会自动减少并发请求。'}}</p>
     </template>
     <label class="row"><input type="checkbox" v-model="options.clean">精简口头禅和无意重复，保留语气和强调</label>
     <label v-if="defaults||options.ai" class="field">视频主题
@@ -27,6 +33,8 @@ defineEmits<{service:[]}>()
 </template>
 <style scoped>
 .optimization-fields .tabs{margin:.8em 0}
+.speed{margin-top:.8em;gap:.6em;flex-wrap:wrap}
+.speed select{width:min(100%,20em);padding-right:2.4em}
 .optimization-fields .row{margin:1em 0}
 .optimization-fields textarea{margin:0;resize:vertical;min-height:5em;line-height:1.5;font-weight:400}
 .optimization-fields .field{gap:.35em}

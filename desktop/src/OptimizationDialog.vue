@@ -24,7 +24,7 @@ const count=computed(()=>review.changes.filter(c=>c.checked).length)
         <h2>建议修改 {{review.changes.length}} 条</h2>
         <button class="link" @click="review.changes=[]">调整优化选项</button>
       </div>
-      <p>只应用勾选的修改，时间轴和锁定字幕保持不变。已有译文会保留，可在历史中恢复原文。</p>
+      <p>点击「应用」后，勾选的修改才会更新到字幕列表。时间轴、锁定字幕和已有译文保持不变，可在历史中恢复原文。</p>
       <div class="between choices">
         <b>已选 {{count}} 条</b>
         <div>

@@ -9,8 +9,18 @@ export const baseStyle = {font:'Microsoft YaHei', size:52, color:'#ffffff', stro
 export const baseTranslationStyle = {...baseStyle, size:46, color:'#ffdf00', outline:4}
 export type Output = 'burn'|'soft'|'file'
 export type SettingsPage = 'models'|'recognition'|'optimization'|'translation'|'style'|'export'|'cache'|'runtime'
-export interface Optimization { ai:boolean; clean:boolean; topic:string; terms:string }
-const defaultOptimization:Optimization={ai:false,clean:true,topic:'',terms:''}
+export const correctionSpeeds={
+  stable:'稳定 · 每批 6 条，逐批处理',
+  balanced:'均衡 · 每批 10 条，最多 6 批并发',
+  fast:'极速 · 每批 15 条，最多 8 批并发',
+}
+export interface Optimization { ai:boolean; clean:boolean; topic:string; terms:string; speed:keyof typeof correctionSpeeds }
+const defaultOptimization:Optimization={ai:false,clean:true,topic:'',terms:'',speed:'balanced'}
+export const translationSpeeds={
+  stable:'稳定 · 每批 6 条，逐批处理',
+  balanced:'均衡 · 每批 10 条，最多 6 批并发',
+  fast:'极速 · 每批 14 条，最多 8 批并发',
+}
 // The old model field remembered the last dropdown choice, including the
 // previous Small fallback. Only explicit new defaults should override Tiny.
 export const engines:Engine[]=['faster-whisper','whisper.cpp']
@@ -19,9 +29,15 @@ export type TranslationMode=keyof typeof translationModes
 export const packs:Record<string,string>={zh_en:'中文 → 英语',en_zh:'英语 → 中文'}
 export const packFor=(lang:string)=>lang==='en'?'zh_en':lang==='zh'?'en_zh':''
 export const onlineNotice='将待译字幕逐句发送给 MyMemory，不上传音视频。匿名额度每天 5,000 字符。'
+// Deep reasoning models spend most of the request on thinking, which makes a
+// long subtitle job slow. The same service often hosts a lighter model.
+const slowModels=['minimax-m3','minimax-m4']
+export const slowModelHint=(model:string)=>slowModels.some(name=>model.toLowerCase().includes(name))
+  ? '当前模型的深度思考会让字幕处理明显变慢。同一服务地址下通常还有更快模型，例如 DeepSeek-Flash。'
+  : ''
 export const modelKey=(engine:Engine)=>engine==='whisper.cpp'?'cppModel':'defaultModel'
 const initial = {defaultModel:'tiny', cppModel:'tiny', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
-  translator:'' as TranslationMode|'',autoOnlineTarget:true,
+  translator:'' as TranslationMode|'',autoOnlineTarget:true, translationSpeed:'balanced' as keyof typeof translationSpeeds,
   autoOptimize:true, optimization:{...defaultOptimization},
   output:'burn' as Output, softFormat:'mp4', fileFormat:'srt',
   stripPunctuation:false, style:{...baseStyle}, translationStyle:{...baseTranslationStyle}}
@@ -31,6 +47,8 @@ function preferences() {
     delete saved.model
     if(!engines.includes(saved.engine)) delete saved.engine
     if(!Object.hasOwn(translationModes,saved.translator)) delete saved.translator
+    if(!Object.hasOwn(translationSpeeds,saved.translationSpeed)) delete saved.translationSpeed
+    if(saved.optimization && !Object.hasOwn(correctionSpeeds,saved.optimization.speed)) delete saved.optimization.speed
     if(saved.autoOnlineTarget===undefined && saved.target && !['zh','en'].includes(saved.target)) saved.autoOnlineTarget=false
     return {...initial, ...saved, optimization:{...defaultOptimization,...saved.optimization}, style:{...baseStyle, ...saved.style},
       translationStyle:{...baseTranslationStyle, ...saved.translationStyle}} as typeof initial
@@ -50,6 +68,7 @@ export const w = reactive({
   locations:null as ModelLocations|null,
   media:null as Selection|null, project:null as Selection|null, state:null as Project|null,
   time:0, duration:0, hasVideo:false, audioTracks:0, selected:'', query:'', seek:null as null|{ms:number,play?:boolean,end?:number},
+  reviewFilter:false,
   script:null as Selection|null, glossary:null as Selection|null, modelFolder:null as Selection|null, modelFile:null as Selection|null,
   engine:prefs.engine, audioTrack:0, allAudio:false, translate:false, resume:true, variant:'subtitles',
   service:{url:'',model:'',ready:false,persistent:false,hasKey:false} as Service,
@@ -230,6 +249,13 @@ watch(target,()=>{
 },{flush:'sync'})
 watch([()=>prefs.target,()=>prefs.autoOnlineTarget],()=>{trackAfterTranslation='bilingual'})
 export const missing = computed(()=>cues.value.filter(c=>!c.translations[target.value]?.trim()).length)
+// A cue is waiting for a check when the target language is marked stale.
+export function pendingFor(c:Cue, lang=target.value) {
+  const p=c.pending
+  if(!p) return false
+  return p.translation.includes(lang)||p.dubbing.includes(lang)
+}
+export const reviewPending = computed(()=>cues.value.filter(c=>pendingFor(c)))
 export const currentJob = ref<Job>()
 export const generating = computed(()=>!!currentJob.value && !['failed','cancelled'].includes(currentJob.value.status))
 export const locked = computed(()=>!!w.busy || generating.value)
@@ -266,7 +292,11 @@ export async function run(fn:()=>Promise<unknown>, label='正在处理') {
   w.error=w.notice=''
   try { await fn() } catch (e) { report(e) } finally { w.busy='' }
 }
-export const languageTask=reactive({active:false,stopping:false,done:0,total:0})
+const idleLanguageTask={active:false,stopping:false,correcting:false,done:0,total:0,retryBatch:0,workerLimit:0,started:0,estimatedEnd:0}
+export const languageTask=reactive({...idleLanguageTask})
+function resetLanguageTask(correcting=false) {
+  Object.assign(languageTask,idleLanguageTask,{correcting})
+}
 export const videoExport=reactive({active:false,stopping:false,processedMs:0,totalMs:0,finishing:false,started:0,remainingMs:0})
 export async function cancelExport() {
   if(!videoExport.active || videoExport.stopping) return
@@ -287,9 +317,16 @@ export async function cancelLanguage() {
   try {await bridge.cancelLanguage()} catch(err){languageTask.stopping=false;report(err)}
 }
 export async function cmd<T>(name:string, args:Record<string,unknown>={}, allowed=[0]):Promise<T> {
-  const update=name==='language'?(done:number,total:number)=>{
+  const update=name==='language'||(name==='optimize'&&args.ai)?(done:number,total:number,retryBatch=0,workerLimit=0)=>{
+    const now=performance.now()
+    if(!languageTask.active) languageTask.started=now
+    // Count completed cues across all parallel requests, including time spent retrying.
+    languageTask.estimatedEnd=languageTask.correcting && done>0 && done<total && !retryBatch && !workerLimit
+      ? now+(now-languageTask.started)*(total-done)/done : 0
     languageTask.done=done
     languageTask.total=total
+    languageTask.retryBatch=retryBatch
+    languageTask.workerLimit=workerLimit
     languageTask.active=true
   }:name==='burn'?updateVideoExport:undefined
   const r=await bridge.command(name, {project:w.project?.token, ...args},update)
@@ -318,6 +355,7 @@ function reset() {
   w.seek=null
   review.changes=[]
   w.selected=w.query=''
+  w.reviewFilter=false
   currentJob.value=undefined
   pending=null
   w.translationError=''
@@ -357,7 +395,12 @@ export function dismissFollowUp() {
   w.followUp=null
 }
 async function continueGeneration(todo:FollowUp) {
-  if(todo.optimize && cues.value.length) await autoOptimize()
+  if(todo.optimize && cues.value.length && await autoOptimize()==='stopped') {
+    // Never start another paid request after the user has stopped correction.
+    w.followUp=todo.lang?{...todo,optimize:false}:null
+    rememberFollowUp(w.followUp)
+    return
+  }
   if(!todo.lang) {rememberFollowUp(null);return}
   rememberFollowUp({optimize:false,lang:target.value,automatic:automatic.value})
   await language('translate',false,'subtitles',target.value,true)
@@ -515,6 +558,7 @@ export function languageError(err:unknown) {
     403:'服务拒绝访问，请检查密钥权限、模型授权和账户状态',
     404:'未找到接口或模型，请检查服务地址和模型名称',
     408:'请求超时，请稍后重试',
+    422:'服务无法处理本批字幕，请核对字幕内容或模型接口',
     429:'服务限制了请求，未说明具体原因。请检查账户额度或稍后重试'
   }
   const hint=hints[status] || (Number(status)>=500?'语言服务暂时不可用，请稍后重试':'请求失败，请检查服务配置')
@@ -545,37 +589,43 @@ async function checkTranslation(provider:TranslationMode,lang:string) {
     throw Error('请先下载「'+packs[id]+'」离线翻译包')
   }
 }
-export async function language(mode:'translate'|'correct', only=false, variant='subtitles', lang=target.value, resume=w.resume) {
+export async function language(mode:'translate'|'correct', only=false, variant='subtitles', lang=target.value, resume=w.resume, ids?:string[]) {
   const translating=mode==='translate' && variant==='subtitles'
   const provider=translating?translator.value:'llm'
+  // A batch of chosen lines is a targeted run: its failures must be reported.
+  const targeted=only||!!ids?.length
+  let translationFailure=''
   w.busy=mode==='correct'?'正在校正字幕':'正在翻译字幕'
   try {
     if(provider==='online' && automatic.value && !sourceLanguage.value) {
       w.detectedLanguage=await detectSource()
       lang=target.value
-      if(!only && !w.modal) rememberFollowUp({optimize:false,lang,automatic:true})
+      if(!targeted && !w.modal) rememberFollowUp({optimize:false,lang,automatic:true})
     }
     await checkTranslation(provider,lang)
-    Object.assign(languageTask,{active:false,stopping:false,done:0,total:0})
-    await cmd('language',{mode,id:only?w.selected:undefined,lang,variant,provider,source:provider==='online'?sourceLanguage.value:prefs.source,
+    resetLanguageTask(mode==='correct')
+    await cmd('language',{mode,id:only?w.selected:undefined,ids,lang,variant,provider,source:provider==='online'?sourceLanguage.value:prefs.source,
       glossary:provider==='llm'?w.glossary?.token:undefined,
-      resume:mode==='translate'&&!only&&resume})
+      speed:provider==='llm'?prefs.translationSpeed:undefined,
+      resume:mode==='translate'&&!targeted&&resume})
   } catch(err) {
     const message=languageTask.stopping?'已停止翻译，已完成的译文会保留。可以继续补齐缺失译文。':languageError(err)
-    if(translating && !only && !w.modal) {
-      w.translationError=message
+    if(translating && !targeted && !w.modal) {
+      translationFailure=message
       w.track='source'
       return
     }
     if(languageTask.stopping){notify(message);return}
     throw Error((mode==='correct'?'校正失败。':'翻译失败。')+message)
   } finally {
-    languageTask.active=languageTask.stopping=false
+    resetLanguageTask()
     await refresh()
+    // The alert count depends on the translations saved before the failure.
+    if(translationFailure) w.translationError=translationFailure
     // Keep the recognized text available for review even if translation fails.
     if(w.panel==='recognize') go('style')
   }
-  if(translating && (!only || !missing.value)) w.translationError=''
+  if(translating && (!targeted || !missing.value)) w.translationError=''
   if(translating && !missing.value) {
     dismissFollowUp()
     w.track=trackAfterTranslation
@@ -583,6 +633,18 @@ export async function language(mode:'translate'|'correct', only=false, variant='
     trackAfterTranslation='bilingual'
   }
   notify(mode==='correct'?'校正完成':variant==='dubbing'?'配音稿已生成':missing.value?'仍有 '+missing.value+' 条缺少译文':'翻译完成')
+}
+// Re-run the translation of every cue the project still marks as unreviewed.
+export async function retranslatePending() {
+  const lang=target.value
+  const ids=reviewPending.value.map(c=>c.id)
+  if(!ids.length){notify('没有待复核的字幕');return}
+  await language('translate',false,'subtitles',lang,false,ids)
+  // A changed translation invalidates the spoken script, so rebuild that too.
+  const dubbing=(w.state?.cues||[])
+    .filter(c=>ids.includes(c.id)&&(c.pending?.dubbing||[]).includes(lang)).map(c=>c.id)
+  if(dubbing.length) await language('translate',false,'dubbing',lang,false,dubbing)
+  notify('已重新翻译 '+ids.length+' 条待复核字幕')
 }
 export function termMap(text:string) {
   const map:Record<string,string>=Object.create(null)
@@ -609,7 +671,13 @@ function recognitionPrompt(options:Optimization) {
   return text
 }
 interface Suggestion {id:string;text:string;warning:string}
-interface Proposal {revision:number;changes:Suggestion[]}
+interface Proposal {
+  revision:number;changes:Suggestion[]
+  partial?:{completed:number;total:number;reason:string}
+}
+function partialMessage(partial:NonNullable<Proposal['partial']>) {
+  return '已检查 '+partial.completed+' / '+partial.total+' 条，未完成的字幕保留原文。'+languageError(partial.reason)
+}
 export const review=reactive({
   options:{...defaultOptimization}, only:false, glossary:null as Selection|null,
   revision:0, changes:[] as (Suggestion & {checked:boolean; original:Cue})[]
@@ -619,14 +687,22 @@ export function openOptimization({only=false,useService=false}={}) {
     options:{...prefs.optimization,ai:useService||prefs.optimization.ai}})
   showModal('optimize')
 }
-async function proposeOptimization({ai,clean,terms,topic}:Optimization, only=false, glossary:Selection|null=null) {
+async function proposeOptimization({ai,clean,terms,topic,speed}:Optimization, only=false, glossary:Selection|null=null) {
   if(ai&&!w.service.ready) throw Error('请先配置自定义大模型，或选择本地整理')
   if(only&&(!selected.value||selected.value.locked)) throw Error('请先选择未锁定的字幕')
   w.busy=ai?'正在用 AI 校正字幕':'正在本地整理字幕'
+  resetLanguageTask(ai)
   try {
-    return await cmd<Proposal>('optimize',{ai,glossary:glossary?.token,
-      data:{clean,topic,terms:termMap(terms),only:only?w.selected:undefined}})
-  } catch(e) {throw Error('优化未完成，原文已保留。'+languageError(e))}
+    const result=await cmd<Proposal>('optimize',{ai,glossary:glossary?.token,
+      data:{clean,topic,speed,terms:termMap(terms),only:only?w.selected:undefined}})
+    if(!languageTask.stopping) return result
+  } catch(e) {
+    if(!languageTask.stopping) throw Error('优化未完成，原文已保留。'+languageError(e))
+  } finally {
+    resetLanguageTask()
+  }
+  notify('已停止校正，原文已保留')
+  return null
 }
 async function applyOptimization(revision:number, selectedChanges:Suggestion[]) {
   if(!selectedChanges.length) return
@@ -636,21 +712,28 @@ async function applyOptimization(revision:number, selectedChanges:Suggestion[]) 
   notify('已优化 '+selectedChanges.length+' 条字幕，可在「历史」恢复')
 }
 async function autoOptimize() {
-  // A failed suggestion request leaves the original text available for translation.
+  // Apply only validated, unflagged suggestions before starting translation.
   const result=await proposeOptimization(prefs.optimization).catch(report)
+  if(result===null) return 'stopped'
   if(!result) return
   const accepted=result.changes.filter(c=>!c.warning)
   await applyOptimization(result.revision,accepted)
   const skipped=result.changes.length-accepted.length
-  if(skipped) notify('已优化 '+accepted.length+' 条字幕，另有 '+skipped+' 条需核对，已保留原文')
+  if(result.partial) report('已更新 '+accepted.length+' 条字幕。'+(skipped?'另有 '+skipped+' 条需核对。':'')+partialMessage(result.partial))
+  else if(skipped) notify('已优化 '+accepted.length+' 条字幕，另有 '+skipped+' 条需核对，已保留原文')
   else if(!accepted.length) notify('字幕已生成，无需修改')
 }
 export async function previewOptimization() {
   const result=await proposeOptimization(review.options,review.only,review.glossary)
+  if(!result) return
   if(w.state?.revision!==result.revision) throw Error('工程已变更，请重新打开后再优化')
   const lookup=new Map(cues.value.map(c=>[c.id,c]))
   review.revision=result.revision
   review.changes=result.changes.map(item=>({...item,checked:!item.warning,original:lookup.get(item.id)!}))
+  if(result.partial) {
+    report(partialMessage(result.partial))
+    return
+  }
   if(!review.changes.length) {
     w.modal=''
     notify('未发现需要修改的未锁定字幕')

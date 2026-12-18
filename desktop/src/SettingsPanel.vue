@@ -8,7 +8,7 @@ import LanguageServiceFields from './LanguageServiceFields.vue'
 import ModelManager from './ModelManager.vue'
 import TranslationModels from './TranslationModels.vue'
 import TranslationTest from './TranslationTest.vue'
-import { translator, translationModes, onlineNotice, onlineTarget, target } from './workbench'
+import { translator, translationModes, onlineNotice, onlineTarget, target, translationSpeeds, slowModelHint } from './workbench'
 import TargetLanguage from './TargetLanguage.vue'
 import StyleControls from './StyleControls.vue'
 import { HardDrive } from 'lucide-vue-next'
@@ -174,6 +174,11 @@ async function saveSettings() {
           <div v-if="options.translator==='llm'||editLlm">
             <LanguageServiceFields :service="service"/>
             <TranslationTest provider="llm" :target="options.target" :service="service" :secondary="options.translator!=='llm'"/>
+            <label class="field">翻译速度<select v-model="options.translationSpeed" aria-label="翻译速度">
+              <option v-for="(label,id) in translationSpeeds" :key="id" :value="id">{{label}}</option>
+            </select></label>
+            <p class="hint">并发请求会同时发送给服务商。遇到限流会自动减少并发并等待重试。</p>
+            <p class="hint" v-if="slowModelHint(w.service.model)">{{slowModelHint(w.service.model)}}</p>
             <p class="hint">翻译时会向所选服务商发送字幕和上下文，可能产生费用。</p>
             <p>{{w.service.persistent?'服务设置使用系统加密保存在本机。':'系统加密不可用，服务设置仅在本次运行有效。'}}更换地址需重新填写密钥。</p>
           </div>

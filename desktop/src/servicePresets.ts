@@ -1,6 +1,6 @@
 // These are suggestions, not a list of models available to a particular account.
 // Keep the first model usable without contacting the provider's /models endpoint.
-const miniMaxModels=['MiniMax-M3.1-Flash','MiniMax-M4','MiniMax-M3']
+const miniMaxModels=['MiniMax-M3.1-Flash','MiniMax-M4','MiniMax-M3','DeepSeek-Flash']
 
 export const providerGroups=[
   {label:'国内服务',providers:[

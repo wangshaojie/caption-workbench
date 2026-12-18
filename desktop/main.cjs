@@ -13,6 +13,7 @@ const { invokePython, videoWatchdog } = require('./python-process.cjs');
 const { componentPaths, configureWindowsRuntime, checkVersion } = require('./runtime-paths.cjs');
 const { Readable } = require('node:stream');
 const { byteRange } = require('./media-range.cjs');
+const { cueId, appendCueIds } = require('./cue-args.cjs');
 const { exportPlan, renderExport } = require('./export-output.cjs');
 app.commandLine.appendSwitch('enable-blink-features','AudioVideoTracks');
 
@@ -137,8 +138,7 @@ function job(v) {
   return v;
 }
 function cue(v) {
-  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(v)) throw Error('字幕 ID 不合法');
-  return v;
+  return cueId(v);
 }
 function pythonEnv() {
   const env = {...process.env, PYTHONUTF8:'1', PYTHONIOENCODING:'utf-8',CAPTION_COMPONENT_HOME:componentHome};
@@ -154,18 +154,20 @@ for (const [name,tasks] of Object.entries(activeTasks)) {
 }
 async function runPython(args, input, owner, replacing=false) {
   const env = pythonEnv();
-  if ((args[0] === 'language' && args.includes('--provider=llm')) ||
-      (args[0]==='optimize' && args.includes('--ai'))) Object.assign(env, await languageEnv());
+  const optimizing=args[0]==='optimize' && args.includes('--ai');
+  if ((args[0] === 'language' && args.includes('--provider=llm')) || optimizing)
+    Object.assign(env, await languageEnv());
   // Network providers have per-request timeouts. Never kill a healthy long export.
   const timeout = ['burn','language','optimize'].includes(args[0]) ? 0 : 120000;
-  const tasks=activeTasks[args[0]];
+  const taskType=optimizing?'language':args[0];
+  const tasks=activeTasks[taskType];
   let task;
   if(tasks) {
     if(tasks.has(owner)) throw Error('正在处理字幕，请等待完成');
-    const marker=join(app.getPath('userData'),'.cancel-'+args[0]+'-'+randomUUID());
+    const marker=join(app.getPath('userData'),'.cancel-'+taskType+'-'+randomUUID());
     // Signal Python between requests, including when pythonw is a venv launcher.
     task={marker,cancel:()=>task.pending??=writeFile(marker,'',{flag:'wx'}),
-      onProgress:(done,total)=>{if(!owner.isDestroyed()) owner.send('caption:language-progress',done,total)}};
+      onProgress:(done,total,batch,workers)=>{if(!owner.isDestroyed()) owner.send('caption:language-progress',done,total,batch,workers)}};
     task.stop=()=>task.cancel().catch(()=>{});
     owner.once('destroyed',task.stop);
     tasks.set(owner,task);
@@ -557,9 +559,10 @@ Object.assign(commands, {
       opt(a,'--lang',x.lang);
       opt(a,'--variant',x.variant === 'dubbing' ? 'dubbing' : 'subtitles');
     }
-    if (x.id) opt(a,'--id',cue(x.id));
+    appendCueIds(a, x);
     if (x.glossary) opt(a,'--glossary',tokenPath(x.glossary,'glossary'));
     if (action === 'translate' && x.resume === true) a.push('--resume');
+    if (x.speed && ['stable','balanced','fast'].includes(x.speed)) opt(a,'--speed',x.speed);
     return a;
   },
 });

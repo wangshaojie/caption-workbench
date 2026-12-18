@@ -5,8 +5,8 @@ import re
 from dataclasses import replace
 from difflib import SequenceMatcher
 
-from . import project
-from .language_work import Provider, _glossary, run_language, term_pattern
+from . import project, review
+from .language_work import LanguageCancelled, LanguageError, Provider, _glossary, run_language, term_pattern
 from .subtitles import Cue
 
 _HAN = r"[\u3400-\u9fff]"
@@ -48,7 +48,8 @@ def _risk(before: str, after: str, expected: str) -> str:
 
 
 def suggest(cues: list[Cue], *, provider: Provider | None = None, topic="", terms=None,
-            clean=True, only=None, glossary=None) -> list[dict]:
+            clean=True, only=None, glossary=None, should_cancel=None,
+            on_progress=None, on_resize=None, on_throttle=None, speed="balanced", on_partial=None) -> list[dict]:
     if not isinstance(topic, str) or len(topic) > 300 or type(clean) is not bool:
         raise ValueError("校正选项无效")
     if only is not None and not any(c.id == only for c in cues):
@@ -83,9 +84,25 @@ def suggest(cues: list[Cue], *, provider: Provider | None = None, topic="", term
     revised = prepared
     if provider:
         names = list(dict.fromkeys(terms.values()))
-        revised = run_language(prepared, provider=provider, mode="correct", cue_ids=selected,
-                               glossary={**{name:name for name in names}, **(glossary or {})}, clean_repeats=clean,
-                               reference={"topic":topic, "names":names})
+        validated = {}
+
+        def remember(batch):
+            validated.update((c.id, c) for c in batch)
+
+        try:
+            revised = run_language(prepared, provider=provider, mode="correct", cue_ids=selected,
+                                   should_cancel=should_cancel, on_progress=on_progress, on_resize=on_resize,
+                                   on_throttle=on_throttle, speed=speed, on_batch=remember if on_partial else None,
+                                   glossary={**{name:name for name in names}, **(glossary or {})}, clean_repeats=clean,
+                                   reference={"topic":topic, "names":names})
+        except LanguageCancelled:
+            raise
+        except LanguageError as error:
+            if not on_partial or not validated or (should_cancel and should_cancel()):
+                raise
+            # Do not include even local replacements for unvalidated cues.
+            revised = [validated.get(c.id, c) for c in cues]
+            on_partial({"completed": len(validated), "total": len(selected), "reason": str(error)})
     changes = []
     for original, new in zip(cues, revised):
         if original.id in selected and original.source != new.source:
@@ -112,8 +129,7 @@ def apply_changes(db, revision, changes):
             raise ValueError("校正内容无效")
         if text != cue.source:
             cue.source = text
-            if cue.translations or cue.dubbing:
-                cue.review = "原文已优化，请复核现有译文和配音稿"
+            review.mark_source_changed(cue)
             updated += 1
     if updated:
         current = project._insert(db, cues, pending, f"文本优化 · {updated} 条")

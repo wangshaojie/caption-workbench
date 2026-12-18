@@ -44,6 +44,16 @@ test('a hidden command still reports stdout, stderr and a nonzero exit code', as
     {code:2, stdout:'字幕\n', stderr:'额度不足\n'});
 });
 
+test('AI progress reports retry size without counting the failed batch twice', async()=>{
+  const updates=[];
+  const result=await invokePython(['-e','console.error("0/8\\n6/8\\n6/8 workers=2\\n6/8 batch=1\\n7/8\\n8/8"); console.log("{}")'],{
+    cwd:__dirname,env:{...process.env,CAPTION_PYTHON:process.execPath},
+    onProgress:(...args)=>updates.push(args)
+  });
+  assert.deepEqual(updates,[[0,8,0,0],[6,8,0,0],[6,8,0,2],[6,8,1,0],[7,8,0,0],[8,8,0,0]]);
+  assert.equal(result.stdout.trim(),'{}');
+});
+
 test('FFmpeg progress stays monotonic and does not change the JSON result', async()=>{
   const updates=[];
   const script=[

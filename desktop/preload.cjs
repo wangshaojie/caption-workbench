@@ -29,9 +29,9 @@ contextBridge.exposeInMainWorld('caption', Object.freeze({
   cancelLanguage: () => ipcRenderer.invoke('caption:cancel-language'),
   cancelExport: () => ipcRenderer.invoke('caption:cancel-burn'),
   command: async (action,input,progress) => {
-    const channel=action==='language'?'caption:language-progress':action==='burn'?'caption:video-progress':null;
+    const channel=action==='language'||action==='optimize'?'caption:language-progress':action==='burn'?'caption:video-progress':null;
     if(!channel||!progress) return ipcRenderer.invoke('caption:command',action,input);
-    const update=(_,done,detail)=>progress(done,detail);
+    const update=(_,done,detail,batch,workers)=>progress(done,detail,batch,workers);
     ipcRenderer.on(channel,update);
     try {return await ipcRenderer.invoke('caption:command',action,input)}
     finally {ipcRenderer.removeListener(channel,update)}

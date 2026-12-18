@@ -8,7 +8,7 @@ import Feedback from './Feedback.vue'
 import EditCue from './EditCue.vue'
 import SettingsPanel from './SettingsPanel.vue'
 import OptimizationDialog from './OptimizationDialog.vue'
-import { translator, translationModes, translationHint, languageTask, canTranscribe, jobPage, turnJobPage, sourceLanguage } from './workbench'
+import { translator, translationModes, translationHint, languageTask, canTranscribe, jobPage, turnJobPage, sourceLanguage, reviewPending, retranslatePending } from './workbench'
 import TargetLanguage from './TargetLanguage.vue'
 import TranslationProgress from './TranslationProgress.vue'
 const names:Record<Modal,string>={'':'',settings:'设置',optimize:'文本优化',tasks:'识别任务',tools:'字幕工具',edit:'编辑字幕',import:'导入字幕',history:'历史版本',qc:'字幕质检',pending:'校对未匹配行'}
@@ -147,6 +147,9 @@ function jump(issue:Issue) {
           <div class="row">
             <button class="outline" :disabled="!selected" @click="run(()=>language('translate',true,w.variant))">翻译选中句</button>
             <button class="primary" @click="run(()=>language('translate',false,w.variant))">翻译全部 · {{goal}}</button>
+          </div>
+          <div class="row">
+            <button class="outline" :disabled="!reviewPending.length" @click="run(()=>retranslatePending())">重新翻译所有待复核句 · {{reviewPending.length}}</button>
           </div>
           <div class="row">
             <button class="outline" :disabled="!selected||selected.locked" @click="openOptimization({only:true,useService:true})">校正选中句</button>

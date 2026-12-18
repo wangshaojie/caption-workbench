@@ -19,6 +19,69 @@ def answer(text, status=200):
 
 
 class TranslationTests(TestCase):
+    def test_llm_resume_480_cues_skips_prior_work_and_retries_only_unvalidated_items(self):
+        requests = []
+
+        def service(req, timeout):
+            self.assertEqual(timeout, 240)
+            payload = json.loads(json.loads(req.data)["messages"][1]["content"])
+            ids = [item["id"] for item in payload["items"]]
+            requests.append(ids)
+            items = [{"id": cid, "text": f"译文{cid}"} for cid in reversed(ids)]
+            content = json.dumps({"items": items}, ensure_ascii=False)
+            if len(requests) == 2:
+                content = content[:-4]
+            elif len(requests) == 3:
+                content = "<think>checking {a}...</think>\n以下为译文\n~~~json\n" + content + "\n~~~"
+            return BytesIO(json.dumps({"choices":[{"message":{"content":content}}]}).encode())
+
+        with TemporaryDirectory() as folder, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err, \
+                mock.patch.dict(os.environ, CAPTION_LLM_BASE_URL="http://localhost/v1", CAPTION_LLM_MODEL="demo"), \
+                mock.patch("urllib.request.OpenerDirector.open", side_effect=service):
+            path = Path(folder) / "sample.db"
+            cues = [Cue(i*1000, i*1000+900, f"line {i}", id=str(i),
+                        translations={"zh": f"原有译文{i}"} if i < 12 else {}) for i in range(480)]
+            project.create(path, cues, [], "test")
+            args = ["language", str(path), "translate", "--provider", "llm", "--lang", "zh", "--resume",
+                    "--speed", "stable"]
+            self.assertEqual(cli.main(args), 0, err.getvalue())
+            self.assertEqual([len(r) for r in requests[:3]], [6, 6, 3])
+            self.assertEqual(requests[1][:3], requests[2])
+            completed = [cid for i, batch in enumerate(requests) if i != 1 for cid in batch]
+            self.assertEqual(completed, [str(i) for i in range(12, 480)])
+            self.assertIn("6/468 batch=3", err.getvalue())
+            self.assertEqual(err.getvalue().splitlines()[-1], "468/468")
+            with closing(project.connect(path)) as db:
+                _, saved, _ = project.read(db)
+            self.assertEqual([c.source for c in saved], [c.source for c in cues])
+            self.assertEqual(saved[:12], cues[:12])
+            self.assertTrue(all(c.translations["zh"] == "译文" + c.id for c in saved[12:]))
+
+    def test_invalid_single_reply_stops_with_prior_translations_saved_and_resumable(self):
+        with TemporaryDirectory() as folder, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err, \
+                mock.patch.dict(os.environ, CAPTION_LLM_BASE_URL="http://localhost/v1", CAPTION_LLM_MODEL="demo"):
+            path = Path(folder) / "sample.db"
+            cues = [Cue(i*1000, i*1000+900, f"line {i}", id=str(i)) for i in range(7)]
+            project.create(path, cues, [], "test")
+            args = ["language", str(path), "translate", "--provider", "llm", "--lang", "zh", "--resume",
+                    "--speed", "stable"]
+            valid = json.dumps({"items":[{"id":c.id, "text":"已完成"} for c in cues[:6]]})
+            with mock.patch("caption_workbench.language_work.Provider.complete",
+                            side_effect=[valid, "bad reply", "secret text"]) as calls:
+                self.assertEqual(cli.main(args), 1)
+                self.assertEqual(calls.call_count, 3)
+                self.assertIn("合法 JSON", err.getvalue())
+                self.assertNotIn("secret text", err.getvalue())
+            with closing(project.connect(path)) as db:
+                _, saved, _ = project.read(db)
+            self.assertTrue(all(c.translations == {"zh":"已完成"} for c in saved[:6]))
+            self.assertEqual(saved[6].translations, {})
+            with mock.patch("caption_workbench.language_work.Provider.complete",
+                            return_value='{"items":[{"id":"6","text":"最后一句"}]}') as retry:
+                self.assertEqual(cli.main(args), 0)
+                retry.assert_called_once()
+                self.assertEqual([item["id"] for item in retry.call_args.args[1]["items"]], ["6"])
+
     def test_saved_asr_language_and_local_detection_for_older_projects(self):
         with TemporaryDirectory() as folder:
             for lang in ("en", "zh", None):

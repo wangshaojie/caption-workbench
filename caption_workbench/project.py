@@ -6,6 +6,7 @@ import sqlite3
 from dataclasses import asdict
 from pathlib import Path
 
+from . import review
 from .subtitles import Cue
 
 SCHEMA = 1
@@ -75,10 +76,17 @@ def edit(db, cue_id, *, text, lang, start, end, lock, dubbing=False):
         if not text.strip():
             raise ValueError("字幕文本不能为空")
         if lang:
-            (c.dubbing if dubbing else c.translations)[lang] = text
+            target = c.dubbing if dubbing else c.translations
+            changed = target.get(lang) != text
+            target[lang] = text
+            # Editing the translation itself settles the review of that language.
+            if dubbing:
+                review.resolve_dubbing(c, lang)
+            else:
+                review.resolve_translation(c, lang, changed=changed)
         else:
-            if text != c.source and (c.translations or c.dubbing):
-                c.review = "原文已修改，请复核现有译文"
+            if text != c.source:
+                review.mark_source_changed(c)
             c.source = text
     if start is not None:
         c.start_ms = start

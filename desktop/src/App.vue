@@ -32,9 +32,7 @@ onUnmounted(()=>clearInterval(interval))
 
 <template>
   <header class="topbar">
-    <h1>
-      <img class="brand" src="/icons/icon_64x64.png" alt="" draggable="false">字幕工作台
-    </h1>
+    <h1>字幕工作台</h1>
     <nav aria-label="制作步骤">
       <button v-for="(id,i) in steps" :key="id" :class="{active:id===w.panel,done:i<steps.indexOf(w.panel)}"
         :aria-label="'第 '+(i+1)+' 步，'+titles[id]"

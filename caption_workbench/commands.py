@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import project
+from . import project, review
 from .subtitles import render
 
 
@@ -66,7 +66,9 @@ def add_parsers(sub, language):
     q.add_argument("--provider", choices=("llm", "online", "offline"), default="llm")
     q.add_argument("--source", type=language, help="翻译原文语言，留空在本机自动检测")
     q.add_argument("--model-dir", type=Path, help="离线翻译包所在目录")
-    q.add_argument("--batch-size", type=int, default=12)
+    q.add_argument("--batch-size", type=int, help="覆盖每批条数，校正默认 10 条，大模型翻译默认 6 条")
+    q.add_argument("--speed", choices=("stable", "balanced", "fast"), default="balanced",
+                   help="AI 校正速度，默认 balanced")
     q.add_argument("--context-size", type=int, default=2)
     check = sub.add_parser("test-translation", help="使用固定示例检查翻译服务，不读写字幕工程")
     check.add_argument("--provider", choices=("llm", "online", "offline"), required=True)
@@ -189,7 +191,8 @@ def _test_translation(a):
             provider = translator(a.provider, source, a.lang, cues, a.model_dir)
         # No project, translation memory or user-supplied text. Exercise the
         # normal request format and subtitle validation, even for a single cue.
-        result = run_language(cues, provider=provider, mode="translate", language=a.lang, context_size=0)
+        result = run_language(cues, provider=provider, mode="translate", language=a.lang,
+                              context_size=0, adaptive=False)
         payload = {"original": sample, "translated": result[0].translations[a.lang]}
     except LanguageError as error:
         payload = {"error": str(error)}
@@ -197,20 +200,38 @@ def _test_translation(a):
     return 1 if "error" in payload else 0
 
 
+def _llm_provider(mode):
+    from .language_work import Provider
+
+    endpoint = os.environ.get("CAPTION_LLM_BASE_URL", "")
+    model = os.environ.get("CAPTION_LLM_MODEL", "")
+    if not endpoint or not model:
+        raise ValueError("请先配置 CAPTION_LLM_BASE_URL 和 CAPTION_LLM_MODEL")
+    # Reasoning models need longer than a plain chat request. A timeout is
+    # recovered by shrinking the batch, so a generous limit avoids extra calls.
+    return Provider(endpoint, model, timeout=240 if mode in {"correct", "translate"} else 30)
+
+
+def _language_progress(done, total, batch_size=None):
+    detail = f" batch={batch_size}" if batch_size else ""
+    print(f"{done}/{total}{detail}", file=sys.stderr, flush=True)
+
+
+def _language_throttle(done, total, workers):
+    print(f"{done}/{total} workers={workers}", file=sys.stderr, flush=True)
+
+
 def _run_language(a):
-    from .language_work import Provider, TranslationMemory, load_glossary, run_language
+    from .language_work import TranslationMemory, load_glossary, run_language
 
     if a.action == "translate" and not a.lang:
         raise ValueError("翻译需要 --lang")
     if a.action == "correct" and (a.lang or a.variant != "subtitles" or a.resume):
         raise ValueError("校正操作不接受翻译轨参数")
     mode = "dub" if a.variant == "dubbing" else a.action
-    endpoint = os.environ.get("CAPTION_LLM_BASE_URL", "")
-    model = os.environ.get("CAPTION_LLM_MODEL", "")
     if a.provider != "llm" and (mode != "translate" or a.glossary):
         raise ValueError("AI 校正、配音稿和强制术语表需要自定义大模型")
-    if a.provider == "llm" and (not endpoint or not model):
-        raise ValueError("请先配置 CAPTION_LLM_BASE_URL 和 CAPTION_LLM_MODEL")
+    provider = _llm_provider(mode) if a.provider == "llm" else None
     gloss = load_glossary(a.glossary) if a.glossary else None
     with closing(project.connect(a.project)) as db:
         _, original, _ = project.read(db)
@@ -231,6 +252,7 @@ def _run_language(a):
             _, now, pending = project.read(db)
             present = {c.id: c for c in now}
             changed = 0
+            reviewed = 0
             for c in batch:
                 if c.id not in selected or c.id not in before:
                     continue
@@ -245,8 +267,8 @@ def _run_language(a):
                 if a.action == "correct":
                     if c.source != seed.source:
                         current.source = c.source
-                        if current.translations or current.dubbing:
-                            current.review = "原文已修改，请复核翻译与配音文案"
+                        if review.mark_source_changed(current):
+                            reviewed += 1
                         changed += 1
                 else:
                     dst = current.dubbing if mode == "dub" else current.translations
@@ -256,17 +278,25 @@ def _run_language(a):
                     if dst.get(a.lang) not in (baseline.get(a.lang), text):
                         conflicts.add(c.id)
                         continue
-                    if text and dst.get(a.lang) != text:
+                    if not text:
+                        continue
+                    previous = dst.get(a.lang)
+                    if previous != text:
                         dst[a.lang] = text
                         changed += 1
-            if changed:
+                    # A settled translation clears its review mark even when the
+                    # wording did not change.
+                    if mode == "dub":
+                        if review.resolve_dubbing(current, a.lang):
+                            reviewed += 1
+                    elif review.resolve_translation(current, a.lang, changed=previous != text):
+                        reviewed += 1
+            if changed or reviewed:
                 revision = project._insert(db, now, pending, f"language:{mode}:{a.lang or 'source'}")
                 applied += changed
 
     if selected:
-        if a.provider == "llm":
-            provider = Provider(endpoint, model, api_key_env="CAPTION_LLM_API_KEY")
-        else:
+        if provider is None:
             from .translation import translator
             provider = translator(a.provider, a.source, a.lang, original, a.model_dir)
         mem = TranslationMemory(a.project.with_name(a.project.name + ".memory.sqlite"))
@@ -279,10 +309,11 @@ def _run_language(a):
             run_language(original, provider=provider,
                          mode=mode, language=a.lang, cue_ids=selected, glossary=gloss, memory=mem,
                          batch_size=1 if a.provider == "online" else a.batch_size,
+                         adaptive=a.provider == "llm", speed=a.speed, on_throttle=_language_throttle,
                          context_size=a.context_size if a.provider == "llm" else 0,
                          should_cancel=Path(cancel).exists if cancel else None,
                          on_batch=completed.extend,
-                         on_progress=lambda done, total: print(f"{done}/{total}", file=sys.stderr, flush=True))
+                         on_progress=_language_progress, on_resize=_language_progress)
         finally:
             if completed:
                 persist(completed)
@@ -315,7 +346,7 @@ def _run_layout(a):
 
 
 def _optimize(a):
-    from .language_work import Provider, load_glossary
+    from .language_work import load_glossary
     from .optimization import apply_changes, suggest
 
     request = json.load(sys.stdin)
@@ -326,14 +357,17 @@ def _optimize(a):
             _emit(apply_changes(db, request.get("revision"), request.get("changes")))
             return 0
         revision, cues, _ = project.read(db)
-    provider = None
-    if a.ai:
-        provider = Provider(os.environ.get("CAPTION_LLM_BASE_URL", ""), os.environ.get("CAPTION_LLM_MODEL", ""),
-                            api_key_env="CAPTION_LLM_API_KEY")
+    provider = _llm_provider("correct") if a.ai else None
+    cancel = os.environ.get("CAPTION_LANGUAGE_CANCEL")
+    partial = {}
     changes = suggest(cues, provider=provider, topic=request.get("topic",""), terms=request.get("terms"),
+                      on_partial=partial.update,
+                      speed=request.get("speed", "balanced"), on_throttle=_language_throttle,
                       only=request.get("only"), clean=request.get("clean",True),
+                      should_cancel=Path(cancel).exists if cancel else None,
+                      on_progress=_language_progress, on_resize=_language_progress,
                       glossary=load_glossary(a.glossary) if a.glossary else None)
-    _emit({"revision":revision, "changes":changes})
+    _emit({"revision":revision, "changes":changes, **({"partial": partial} if partial else {})})
     return 0
 
 

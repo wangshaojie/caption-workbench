@@ -84,6 +84,26 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.jobs.retry(jid)["status"], "queued")
         self.assertEqual(self.jobs.run(jid, {"asr": lambda _: []})["status"], "succeeded")
 
+    def test_cancelled_recognition_cannot_resume_with_the_old_model(self):
+        old = self.jobs.create("media", {"model": "medium"}, ["transcribe"])
+        cancelled = self.jobs.cancel(old)
+        for step in (None, "transcribe"):
+            with self.assertRaisesRegex(JobError, "重新生成字幕"):
+                self.jobs.retry(old, step)
+        self.assertEqual(self.jobs.run(old, {}), cancelled)
+        new = self.jobs.create("media", {"model": "small"}, ["transcribe"])
+        result = self.jobs.run(new, {"transcribe": lambda ctx: ctx.payload["model"]})
+        self.assertEqual(result["result"], "small")
+        self.assertEqual(self.jobs.get(old), cancelled)
+
+    def test_retry_cannot_clear_a_pending_recognition_cancellation(self):
+        jid = self.jobs.create("media", {}, ["transcribe"])
+        self.assertTrue(self.jobs._claim(jid, "worker", 90))
+        self.jobs.cancel(jid)
+        with self.assertRaisesRegex(JobError, "重新生成字幕"):
+            self.jobs.retry(jid)
+        self.assertTrue(self.jobs.get(jid)["cancel_requested"])
+
     def test_claim_is_exclusive_and_running_job_cancels(self):
         jid = self.jobs.create("live", {}, ["asr"])
         running = threading.Event()

@@ -7,7 +7,7 @@ export type Mirror='auto'|'tsinghua'|'aliyun'|'official'
 export type ModelSource='auto'|'mirror'|'official'
 export interface RuntimeInfo {
   groups:Record<RuntimeGroup,{source:'local'|'installed'|'missing';size:number}>
-  home:string;python:string;supported:boolean;managed:boolean;cpp:ModelLocations['runtime']
+  home:string;warning?:string;python:string;supported:boolean;managed:boolean;cpp:ModelLocations['runtime']
 }
 export interface AsrModel { size:number; ready:boolean; source:'builtin'|'download'|'cache'|'missing'|'incomplete';entry:string;files:string[];path:string }
 export interface ModelLocations {
@@ -25,7 +25,7 @@ export interface Pending { line:number; text:string; coverage:number; reason:str
 export interface Project { revision:number; media?:string|null; media_matches?:boolean; audio_track?:number; source_language?:string|null; cues:Cue[]; pending:Pending[] }
 export interface Issue { code:string; level:string; detail?:string; time_ms?:number; cue_id?:string; line?:number; reason?:string; text?:string }
 export interface Revision { revision:number; reason:string; utc:string }
-export interface Job { id:string; status:string; progress?:number | Record<string,unknown>; error?:string; result?:unknown; payload?:Record<string,unknown>; steps?:{name:string;status:string;progress:number;error?:string}[] }
+export interface Job { id:string; status:string; cancel_requested?:boolean; progress?:number | Record<string,unknown>; error?:string; result?:unknown; payload?:Record<string,unknown>; steps?:{name:string;status:string;progress:number;error?:string}[] }
 declare global {
   interface Window {
     caption: {

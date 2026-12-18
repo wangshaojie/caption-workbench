@@ -245,6 +245,8 @@ class JobStore:
         _check_stale_after(stale_after)
         with self._transaction() as db:
             row = self._row(db, job_id)
+            if row["kind"] == "media" and (row["status"] == "cancelled" or row["cancel_requested"]):
+                raise JobError("识别已取消，请使用当前设置重新生成字幕")
             now = time.time()
             if row["status"] == "running" and self._lease_is_live(row, stale_after, now):
                 raise JobBusy(f"Job is already running: {job_id}")

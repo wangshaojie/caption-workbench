@@ -36,22 +36,7 @@ onUnmounted(()=>window.removeEventListener('keydown',shortcut))
     </div>
     <div class="dropzone">
       <div class="finder" aria-hidden="true"><i/><i/><i/><i/></div>
-      <svg class="slate" viewBox="0 0 124 104" aria-hidden="true" fill="none">
-        <g transform="rotate(-12 15 36)">
-          <path d="M14 36V23Q14 19 18 19H106Q110 19 110 23V36Z" fill="#53565b"/>
-          <path d="M21 36 32 19H45L34 36ZM49 36 60 19H73L62 36ZM77 36 88 19H101L90 36Z" fill="#dadbdc"/>
-        </g>
-        <path d="M14 39H110V93Q110 98 105 98H19Q14 98 14 93Z" fill="#393c41"/>
-        <path fill="#51545a" d="M14 39H110V55H14Z"/>
-        <path fill="#ebebeb" d="M21 39 32 55H45L34 39ZM49 39 60 55H73L62 39ZM77 39 88 55H101L90 39Z"/>
-        <path d="M14 39V28Q14 25 17 25H20Q23 25 25 28L36 43V55H14Z" fill="#2b2d31"/>
-        <g fill="#80848a"><circle cx="20" cy="31" r="2"/><circle cx="20" cy="49" r="2"/><circle cx="30" cy="49" r="2"/></g>
-        <g fill="currentColor">
-          <rect x="31" y="69" width="18" height="5" rx="1"/>
-          <rect x="53" y="69" width="40" height="5" rx="1"/>
-          <rect x="37" y="80" width="50" height="5" rx="1"/>
-        </g>
-      </svg>
+      <img class="import-logo" src="/icons/icon_256x256.png" alt="" draggable="false">
       <h2>{{dragging?'松开以导入':'拖放视频到这里'}}</h2>
       <p>支持 MP4、MOV、MKV、WebM 等视频和音频文件</p>
       <div class="import-actions">

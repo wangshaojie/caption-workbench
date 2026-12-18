@@ -42,6 +42,7 @@ watch([selected,componentMirror,details,info],async (_,__,onCleanup)=>{
     <p v-if="waitingMedia" class="pending">已选「{{waitingMedia.item.name}}」。首次导入需要媒体工具，安装后会继续打开这个文件。</p>
     <p v-else class="intro">只安装需要的组件。下载完成后自动校验，无需重启。</p>
     <InstallPath label="运行组件目录" :path="info.home"/>
+    <p v-if="info.warning" class="warn">{{info.warning}}</p>
     <p v-if="!info.supported" class="warn">此环境请按源码说明安装依赖。自动安装支持 Windows x64 和 Python 3.12。</p>
     <div v-for="key in order" :key="key" class="entry" :class="{focus:key===runtimeFocus&&info.groups[key].source==='missing'}">
       <div><b>{{runtimeNames[key]}}</b><p>{{descriptions[key]}}</p>

@@ -1,9 +1,10 @@
 ; electron-builder normally removes the entire install tree, including downloaded
-; models. Remove only application files on upgrade and uninstall.
+; models and runtime components. Remove only application files on upgrade and uninstall.
 !macro customRemoveFiles
   SetOutPath "$TEMP"
   Delete "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
   Delete "$INSTDIR\${UNINSTALL_FILENAME}"
+  Delete "$INSTDIR\uninstallerIcon.ico"
   Delete "$INSTDIR\chrome_100_percent.pak"
   Delete "$INSTDIR\chrome_200_percent.pak"
   Delete "$INSTDIR\d3dcompiler_47.dll"

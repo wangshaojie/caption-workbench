@@ -33,9 +33,7 @@ onUnmounted(()=>clearInterval(interval))
 <template>
   <header class="topbar">
     <h1>
-      <svg class="brand" aria-hidden="true" viewBox="0 0 32 26" fill="currentColor">
-        <path fill-rule="evenodd" d="M0 4Q0 0 4 0H28Q32 0 32 4V22Q32 26 28 26H4Q0 26 0 22ZM5 6V12H8V9H14V6ZM18 6V9H24V12H27V6ZM5 17V20H12V17ZM14 17V20H27V17Z"/>
-      </svg>字幕工作台
+      <img class="brand" src="/icons/icon_64x64.png" alt="" draggable="false">字幕工作台
     </h1>
     <nav aria-label="制作步骤">
       <button v-for="(id,i) in steps" :key="id" :class="{active:id===w.panel,done:i<steps.indexOf(w.panel)}"

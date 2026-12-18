@@ -90,6 +90,39 @@ class Components(unittest.TestCase):
         self.assertEqual(c.needed(self.home, "asr"), [])
         self.assertFalse((c.folder(self.home, "asr") / "skip.pth").exists())
 
+    def test_upgrade_reuses_only_current_complete_components_and_keeps_originals(self):
+        self.install()
+        self.install("asr")
+        previous = self.home.resolve()
+        home = previous / "新安装目录" / "components"
+        home.mkdir(parents=True)
+        (c.folder(previous, "media") / "extra.exe").write_bytes(b"extra")
+        self.assertEqual(c.reuse_components(home, previous), "")
+        for group in self.groups:
+            self.assertTrue(c.installed(previous, group, verify=True))
+            self.assertTrue(c.installed(home, group, verify=True))
+        self.assertEqual(c.needed(home, "asr"), [])
+        self.assertEqual(c.status(home)["ffmpeg"], str(c.folder(home, "media") / "ffmpeg.exe"))
+        self.assertFalse((c.folder(home, "media") / "extra.exe").exists())
+        self.assertFalse((home / "offline").exists())
+        with patch.object(c.shutil, "copyfile", side_effect=AssertionError("unexpected overwrite")):
+            self.assertEqual(c.reuse_components(home, previous), "")
+        self.network.assert_not_called()
+
+    def test_upgrade_does_not_publish_damaged_or_partially_copied_components(self):
+        self.install()
+        previous = self.home.resolve()
+        home = previous / "components"
+        home.mkdir()
+        with patch.object(c.shutil, "copyfile", side_effect=PermissionError):
+            self.assertIn("原文件已保留", c.reuse_components(home, previous))
+        self.assertTrue(c.installed(previous, "media", verify=True))
+        self.assertEqual(list(home.iterdir()), [])
+        (c.folder(previous, "media") / "ffmpeg.exe").write_bytes(b"bad")
+        self.assertIn("原文件已保留", c.reuse_components(home, previous))
+        self.assertEqual(list(home.iterdir()), [])
+        self.assertEqual(c.needed(home, "media"), ["media"])
+
     def test_missing_or_bad_manual_files_never_fall_back_to_network(self):
         local = self.offline / "media.whl"
         local.unlink()

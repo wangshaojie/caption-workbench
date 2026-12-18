@@ -48,27 +48,66 @@ def folder(home, group):
     return home / (group + "-" + hashlib.sha256(key.encode()).hexdigest()[:12])
 
 
-def installed(home, group, verify=False):
-    dest = folder(home, group)
+def verified_files(dest):
     marker = dest / ".ready.json"
     if dest.is_symlink() or marker.is_symlink() or not marker.is_file():
-        return False
-    if not verify:
-        return True
+        return None
     try:
         files = json.loads(marker.read_text("utf-8"))
         if not isinstance(files, dict) or not files:
-            return False
+            return None
         for name, size in files.items():
             path = Path(name)
             if path.anchor or ".." in path.parts or ":" in name or "\\" in name:
-                return False
+                return None
             entry = (dest / path).lstat()
             if not stat.S_ISREG(entry.st_mode) or entry.st_size != size:
-                return False
-        return True
+                return None
+        return files
     except (OSError, ValueError):
-        return False
+        return None
+
+
+def installed(home, group, verify=False):
+    dest = folder(home, group)
+    if verify:
+        return verified_files(dest) is not None
+    marker = dest / ".ready.json"
+    return not dest.is_symlink() and not marker.is_symlink() and marker.is_file()
+
+
+def reuse_components(home, previous):
+    """Copy only complete current versions. Never replace the destination or remove the original."""
+    if not supported() or not previous.is_dir() or previous == home:
+        return ""
+    warning = ""
+    for group in GROUPS:
+        source, target = folder(previous, group), folder(home, group)
+        if target.exists() or not source.exists():
+            continue
+        try:
+            files = verified_files(source)
+            if not files or source.resolve().parent != previous:
+                raise ValueError("旧组件目录无效")
+            with TemporaryDirectory(dir=home, prefix=".install-") as tmp:
+                dest = folder(Path(tmp), group)
+                dest.mkdir()
+                for name in files:
+                    src = source / name
+                    if not src.resolve().is_relative_to(source):
+                        raise ValueError("旧组件文件路径无效")
+                    output = dest / name
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, output)
+                (dest / ".ready.json").write_text(json.dumps(files), encoding="utf-8")
+                if not verified_files(dest):
+                    raise ValueError("复制校验失败")
+                if not target.exists():
+                    dest.rename(target)
+        except (OSError, ValueError, RuntimeError):
+            if not installed(home, group, verify=True):
+                warning = "部分旧组件未能复制，原文件已保留。请检查磁盘空间和权限，或安装缺少的组件。"
+    return warning
 
 
 def activate(home):
@@ -302,6 +341,7 @@ def main():
     parser.add_argument("action", choices=["status", "install", "manual", "links"])
     parser.add_argument("group", nargs="?", choices=tuple(GROUPS))
     parser.add_argument("--mirror", choices=["auto", *SOURCES], default="auto")
+    parser.add_argument("--reuse-from", type=Path)
     args = parser.parse_args()
     home = Path(os.environ["CAPTION_COMPONENT_HOME"]).resolve()
     if args.action != "status" and not args.group:
@@ -319,7 +359,8 @@ def main():
         return
     if args.action in ("install", "manual"):
         install(home, args.group, args.mirror, args.action == "manual", report)
-    print(json.dumps(status(home)))
+    warning = reuse_components(home, args.reuse_from.resolve()) if args.action == "status" and args.reuse_from else ""
+    print(json.dumps(dict(status(home), warning=warning)))
 
 
 if __name__ == "__main__":

@@ -698,6 +698,22 @@ export function turnJobPage(delta:number) {
   jobPage.index=Math.max(0,jobPage.index+delta)
   void poll(true)
 }
+function updateCurrentJob(job:Job) {
+  if(job.id!==currentJob.value?.id) return
+  if(job.status!=='cancelled') {
+    currentJob.value=job
+    return
+  }
+  if(pending?.id===job.id) {
+    if(!pending.range) {
+      rememberFollowUp(null)
+      w.project=null
+    }
+    pending=null
+  }
+  currentJob.value=undefined
+  notify('已取消识别。再次生成字幕将使用当前设置。')
+}
 export async function poll(force=false) {
   const listing=w.modal==='tasks'
   if(polling || w.busy || (!force&&!generating.value&&!listing)) return
@@ -715,7 +731,7 @@ export async function poll(force=false) {
     if(!id) return
     if(!active && generating.value) active=await cmd<Job>('jobs-get',{id})
     if(!active || w.busy || id!==currentJob.value?.id) return
-    currentJob.value=active
+    updateCurrentJob(active)
     if(!pending || active.id!==pending.id || active.status!=='succeeded') return
     const finished=pending
     pending=null
@@ -730,15 +746,18 @@ export async function poll(force=false) {
 }
 export function jobAction(j:Job, action:'cancel'|'retry'|'run', fromStep?:string) {
   return run(async()=>{
-    if(action!=='cancel') {
-      await requireComponent('media')
-      if(j.payload?.engine!=='whisper.cpp') await requireComponent('asr')
+    if(action==='cancel') {
+      const result=await cmd<Job>('jobs-cancel',{id:j.id})
+      Object.assign(j,result)
+      updateCurrentJob(result)
+      return
     }
+    if(j.cancel_requested || j.status==='cancelled') return
+    await requireComponent('media')
+    if(j.payload?.engine!=='whisper.cpp') await requireComponent('asr')
     await cmd('jobs-'+action,{id:j.id,fromStep})
-    if(action!=='cancel') {
-      j.status='queued'
-      if(currentJob.value?.id===j.id) currentJob.value=j
-    }
+    j.status='queued'
+    updateCurrentJob(j)
   })
 }
 export const exportMissing=computed(()=>prefs.stripPunctuation

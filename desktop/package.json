@@ -1,6 +1,6 @@
 {
   "name": "caption-workbench-desktop",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "description": "字幕工作台 · 本地字幕识别、校对、翻译和视频导出",
   "author": "Caption Workbench contributors",
   "license": "MIT",
@@ -22,8 +22,10 @@
       "asr-catalog.json", "whisper-cpp-catalog.json", "vc-redist.json"
     ],
     "win": {
+      "icon": "resources/CaptionWorkbench.ico",
       "target": ["nsis"],
       "extraResources": [
+        {"from":"resources/CaptionWorkbench.ico","to":"CaptionWorkbench.ico"},
         {
           "from": "resources/whisper.cpp/win32-x64",
           "to": "whisper.cpp/win32-x64",
@@ -37,6 +39,8 @@
     },
     "nsis": {
       "include": "preserve-models.nsh",
+      "installerIcon": "resources/CaptionWorkbench.ico",
+      "uninstallerIcon": "resources/CaptionWorkbench.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Caption-Workbench-${version}-Setup-${arch}.${ext}"

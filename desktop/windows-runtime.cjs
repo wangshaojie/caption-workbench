@@ -15,6 +15,9 @@ async function checkConfig() {
   const {validateConfiguration}=require('app-builder-lib/out/util/config/config.js');
   for(const config of [build,require('./portable-zip.cjs')]) {
     await validateConfiguration(config,{isEnabled:false});
+    for(const icon of [config.win.icon,config.nsis.installerIcon,config.nsis.uninstallerIcon]) {
+      await access(resolve(__dirname,icon));
+    }
     for(const file of [config.afterPack,config.afterAllArtifactBuild,config.nsis.include,...config.files,
         ...(config.extraFiles||[]).map(x=>x.from),...config.extraResources.map(x=>x.from)]) {
       if(!file.includes('*') && !file.startsWith('resources/')) await access(resolve(__dirname,file));

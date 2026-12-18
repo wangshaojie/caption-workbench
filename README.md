@@ -1,14 +1,17 @@
+<p align="center"><img src="desktop/public/icons/icon_256x256.png" width="96" height="96" alt=""></p>
+
 <h1 align="center">字幕工作台 · Caption Workbench</h1>
 
 <p align="center">把视频里说的话变成字幕，逐句听、逐句改，再导出带字幕的 MP4。</p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.3/Caption-Workbench-0.3.3-Setup-x64.exe"><strong>⬇ 下载 Windows x64 安装包 · v0.3.3 · 138 MB</strong></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.5/Caption-Workbench-0.3.5-Setup-x64.exe"><strong>⬇ Windows x64 安装版 · v0.3.5 · 139 MB</strong></a>　·　
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.5/Caption-Workbench-0.3.5-win-x64.zip"><strong>⬇ 解压绿色版 · 175 MB</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.3">版本说明</a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.3/Caption-Workbench-0.3.3-Setup-x64.exe.sha256">SHA-256 校验文件</a>　·　
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.5">版本说明</a>　·　
+  <a href="#文件校验">SHA-256 校验</a>　·　
   <a href="docs/desktop/README.md">图文教程</a>　·　
   <a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
 </p>
@@ -21,7 +24,7 @@
 
 ## 四步做出第一条带字幕的视频
 
-下载上方的 **.exe**，双击安装。安装包已包含 Python 和所需的 Visual C++ 运行库，首次打开不会自动下载模型。如果在 Releases 页面下载，请选文件名以 `Setup-x64.exe` 结尾的文件。
+使用**安装版**时，双击文件名以 `Setup-x64.exe` 结尾的安装包，按提示安装。使用**绿色版**时，将 ZIP 完整解压到可写目录，保留 `portable.flag`，双击 `Caption Workbench.exe`。两版均包含 Python 和所需的 Visual C++ 运行库，首次打开不会自动下载模型。
 
 | 步骤 | 怎么操作 |
 | --- | --- |
@@ -82,6 +85,22 @@ MyMemory 按提交的**文字量**计算。举例来说，200 句字幕，每句
 ## 常见问题
 
 <details>
+<summary>取消识别后，怎么换模型重新生成？</summary>
+
+等识别停止后，视频会保留在第 2 步。确认「识别模型」显示的是你想用的模型，再点「生成字幕」或「生成并翻译字幕」。新任务会使用当前设置。已取消的任务只能查看记录。识别失败的任务仍可在「高级设置 → 任务记录与恢复」中按原设置重试。
+
+</details>
+
+<details>
+<summary>运行组件和模型存在哪？升级后需要重新下载吗？</summary>
+
+两版默认把运行组件放在程序旁的 `components`，模型放在 `models`。例如，安装在 `D:\Caption Workbench` 时，组件目录为 `D:\Caption Workbench\components`。安装目录不可写时，安装版会暂用当前用户的应用数据目录。
+
+从旧安装版升级后，首次检查运行环境时会自动复制版本匹配且校验通过的组件，保留旧文件，无需重复下载。在「设置 → 运行环境」查看[实际组件目录](docs/desktop/README.md#运行环境)。[更改模型存储位置](docs/desktop/README.md#更改模型存储位置)不会移动运行组件。
+
+</details>
+
+<details>
 <summary>中文错字多，或者视频没有声音，怎么处理？</summary>
 
 普通话视频可把「视频语言」固定为「中文」，识别结果会自动转简体。先用一小段视频试试 Small，和 Tiny 对比准确度与速度。识别模型在「设置 → 识别模型」下载。两种引擎的模型不能混用。[查看模型目录与迁移方法](docs/desktop/README.md#更改模型存储位置)
@@ -104,16 +123,14 @@ MyMemory 按提交的**文字量**计算。举例来说，200 句字幕，每句
 
 </details>
 
-<details>
-<summary>如何核对下载的安装包？</summary>
+## 文件校验
 
-本版安装包未做代码签名。可下载同一版本的 [SHA-256 校验文件](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.3/Caption-Workbench-0.3.3-Setup-x64.exe.sha256)，在下载目录打开 PowerShell，运行以下命令，核对输出是否与校验文件中的第一串字符一致。
+本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.5/Caption-Workbench-0.3.5-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.5/Caption-Workbench-0.3.5-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.3-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.5-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.5-win-x64.zip').Hash
 ```
-
-</details>
 
 ## 关于项目
 

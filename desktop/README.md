@@ -18,7 +18,7 @@ npm start
 - 「设置 → 文本优化」管理本地识别提示和校正规则。第 2 步默认开启自动优化，识别后直接应用未标记的修改，开启翻译时接着翻译。第 3 步可手动优化已有字幕，检查标记项并试听音频。使用本地整理无需外部服务。
 - 运行源码时，在项目根目录运行 `python -m pip install ".[asr]"` 安装识别依赖和简繁转换组件。中文识别结果默认转为简体。旧工程可点「更多 → 原文转简体」。
 - 质检：错误可跳到对应字幕；待对齐行可手动填写实测时间。视频容器或编解码器若不能被播放器预览，可先用工具转成设备支持的 MP4；这与识别引擎支持是两回事。
-- 识别任务：取消后可继续/重试；如果窗口关闭后打开时发现旧任务排队或挂起，可点「启动 / 恢复」。运行中的任务有租约保护，重复恢复不会抢占。
+- 取消识别后，调整模型或其他设置，点击「生成字幕」新建任务。已取消的任务只能查看记录。失败任务可在「任务记录与恢复」中重试，排队或挂起的任务可点「启动 / 恢复」。
 - 「设置 → 翻译服务」可选免密钥在线翻译、离线中英互译或自定义大模型。在线翻译向 MyMemory 逐句提交待译字幕。[用量限制、数据范围与离线模型来源](../docs/language.md#翻译与校正服务)。
 - 离线翻译在本机运行。源码环境的 `.[asr]` 已包含相应依赖，单独使用翻译功能可安装 `.[translation]`。Windows 轻量版在「设置 → 运行环境」安装离线推理组件，和 faster-whisper 共用。翻译包由用户按需下载。
 - 点击右上角「设置 → 翻译服务 → 自定义大模型」，选择[服务商预设](../docs/language.md#大模型服务商预设)自动填写地址和模型，或手动填写兼容 Chat Completions 的服务。填好密钥后可直接测试连接，也可以点击「获取模型」。程序会向基址下的 `/models` 发起 GET 请求，完整的 `/chat/completions` 地址也可使用。输入关键词筛选模型，选中后点「保存设置」。
@@ -36,7 +36,9 @@ Windows 轻量版包含 Python 3.12、OpenCC、NumPy、py3langid 和 whisper.cpp
 | faster-whisper | 82.0 MB，含离线推理组件 | 识别页或「设置 → 运行环境」 |
 | Tiny | faster-whisper 78.2 MB，whisper.cpp 77.7 MB | 识别页或「设置 → 识别模型」 |
 
-组件的 Windows x64 文件名、仓库路径、长度和 SHA-256 固定在 [components.json](../caption_workbench/components.json)。安装时只读取清单指定的 wheel 文件，按组校验和试运行后启用。每组使用独立版本目录。用「设置 → 运行环境 → 组件目录与手动安装」可以取到当前缺少的组件链接，离线文件放在组件根目录下的 `offline`。绿色版组件根目录在程序旁，安装版在 Electron 用户数据目录下，源码版默认使用项目的 `.cache/components`。详见[使用说明](../docs/desktop/README.md#运行环境)。
+组件的 Windows x64 文件名、仓库路径、长度和 SHA-256 固定在 [components.json](../caption_workbench/components.json)。安装时只读取清单指定的 wheel 文件，按组校验和试运行后启用。每组使用独立版本目录。用「设置 → 运行环境 → 组件目录与手动安装」可以取到当前缺少的组件链接，离线文件放在组件根目录下的 `offline`。
+
+安装版和绿色版默认使用程序旁的 `components`。安装版检查运行环境时，会将旧用户目录中当前版本的完整组件复制到新目录，按文件清单和大小校验，保留原文件且不覆盖已有组件。安装目录不可写时，安装版会暂用 Electron 用户数据目录下的 `components`。源码版默认使用项目的 `.cache/components`。详见[使用说明](../docs/desktop/README.md#运行环境)。
 
 仅开发测试时，在 `desktop` 执行 `npm run prepare:tiny` 可从下载目录或 Hugging Face 本地快照准备 Tiny。也可执行 `npm run prepare:tiny -- "D:\models\faster-whisper-tiny"` 指定已有的本地文件夹。脚本只校验并复制本地文件。生成的 `resources/models/faster-whisper-tiny` 不提交到 Git，两个 Windows 发布配置均排除此目录。
 

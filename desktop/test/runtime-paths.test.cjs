@@ -2,9 +2,56 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {join,resolve}=require('node:path');
 const {readFileSync}=require('node:fs');
-const {configureWindowsRuntime,checkVersion}=require('../runtime-paths.cjs');
+const {mkdir,mkdtemp,readdir,rm,writeFile}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+const {componentPaths,configureWindowsRuntime,checkVersion}=require('../runtime-paths.cjs');
 const {checkConfig}=require('../windows-runtime.cjs');
 const {build,version}=require('../package.json');
+
+test('both Windows builds ship the application icon used by the installer and uninstaller',()=>{
+  const icon=build.win.icon;
+  assert.equal(build.nsis.installerIcon,icon);
+  assert.equal(build.nsis.uninstallerIcon,icon);
+  for(const config of [build,require('../portable-zip.cjs')]) {
+    assert.equal(config.win.icon,icon);
+    assert.ok(config.win.extraResources.some(resource=>resource.from===icon && resource.to==='CaptionWorkbench.ico'));
+  }
+  const ico=readFileSync(resolve(__dirname,'..',icon));
+  assert.equal(ico.readUInt16LE(2),1);
+  const sizes=new Set();
+  for(let i=0;i<ico.readUInt16LE(4);i++) {
+    const entry=6+16*i;
+    assert.equal(ico[entry],ico[entry+1]);
+    assert.ok(ico.readUInt32LE(entry+12)+ico.readUInt32LE(entry+8)<=ico.length);
+    sizes.add(ico[entry]||256);
+  }
+  for(const size of [16,32,48,64,128,256]) assert.ok(sizes.has(size));
+});
+
+test('installed components prefer the executable directory and remember the old profile location',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'caption-runtime-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const exe=join(root,'字幕工作台','caption.exe'),userData=join(root,'profile');
+  const home=join(root,'字幕工作台','components'),previous=join(userData,'components');
+  const config={mode:'installed',exe,userData,developmentHome:join(root,'other')};
+  assert.deepEqual(componentPaths(config),{home,previous});
+  assert.deepEqual(await readdir(home),[]);
+  await mkdir(join(root,'blocked'));
+  await writeFile(join(root,'blocked','components'),'not a directory');
+  const fallback=componentPaths({...config,exe:join(root,'blocked','caption.exe')});
+  assert.equal(fallback.home,previous);
+  assert.match(fallback.warning,/不可写/);
+  assert.equal(fallback.previous,undefined);
+});
+
+test('portable and development components keep their own locations without importing user data',()=>{
+  const root=resolve('project'),exe=join(root,'app','caption.exe'),portableDir=join(root,'portable');
+  assert.deepEqual(componentPaths({mode:'portable',exe}),{home:join(root,'app','components')});
+  assert.deepEqual(componentPaths({mode:'portable',exe,portableDir}),{home:join(portableDir,'components')});
+  assert.deepEqual(componentPaths({mode:'development',root}),{home:join(root,'.cache','components')});
+  const developmentHome=join(root,'custom');
+  assert.deepEqual(componentPaths({mode:'development',root,developmentHome}),{home:developmentHome});
+});
 
 test('packaged Windows engine and media tools ignore development paths',()=>{
   const env={CAPTION_PYTHON:'stale',CAPTION_FFMPEG:'stale',CAPTION_WHISPER_CLI:'stale',PYTHONPATH:'old',PYTHONHOME:'old'};

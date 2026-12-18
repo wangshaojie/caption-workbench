@@ -59,7 +59,7 @@ python -m caption_workbench burn episode.db input.mp4 episode-hard.mp4
 python -m caption_workbench burn episode.db input.mp4 episode-soft.mp4 --soft
 ~~~
 
-JOB_ID 替换为 add 返回的 id。选区重识别以现有工程为目标，提供 --start-ms、--end-ms。使用 jobs retry 后再次运行 jobs run。任务数据库旁有 .artifacts 目录，保留音频和原始识别结果以便续跑。没有任务运行且不再需要重试时方可清理。可使用 --engine whisper.cpp --model 本地GGML模型路径切换识别引擎。中文等非纯英文素材请选多语言模型。
+JOB_ID 替换为 add 返回的 id。选区重识别以现有工程为目标，提供 --start-ms、--end-ms。失败的任务使用 jobs retry 后再次运行 jobs run。已取消的识别任务不能重试，请使用 jobs add 按当前参数创建新任务。任务数据库旁有 .artifacts 目录，保留音频和原始识别结果以便续跑。没有任务运行且不再需要重试时方可清理。可使用 --engine whisper.cpp --model 本地GGML模型路径切换识别引擎。中文等非纯英文素材请选多语言模型。
 
 ### 语言和版本
 

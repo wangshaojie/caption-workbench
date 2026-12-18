@@ -33,8 +33,9 @@ const stage=computed(()=>currentJob.value?.steps?.find(s=>s.status==='running')?
       <progress max="100" :value="progress"/>
       <p v-if="stage==='transcribe'">正在加载模型或识别语音，长视频需要更多时间。</p>
       <p class="error" v-if="currentJob.error">{{currentJob.error}}</p>
-      <button v-if="generating" @click="jobAction(currentJob,'cancel')" :disabled="!!w.busy">取消识别</button>
-      <button v-else class="outline" @click="jobAction(currentJob,'retry')" :disabled="locked">重试任务</button>
+      <button v-if="generating" @click="jobAction(currentJob,'cancel')" :disabled="!!w.busy||currentJob.cancel_requested">
+        {{currentJob.cancel_requested?'正在取消…':'取消识别'}}
+      </button>
     </div>
     <fieldset :disabled="locked">
       <label class="field source-language">视频语言

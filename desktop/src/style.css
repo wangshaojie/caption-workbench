@@ -66,7 +66,7 @@ textarea{resize:vertical}
 
 /* Desktop frame */
 .topbar{display:grid;grid-template-columns:1fr auto 1fr;height:var(--head);background:var(--surface);border-bottom:1px solid #0f1012;padding:0 var(--pad)}
-.brand{width:26px;color:var(--accent)}
+.brand{width:32px;height:32px;flex:none}
 .topbar nav{gap:clamp(8px,2vw,32px);height:100%}
 .topbar nav button{position:relative;height:100%;gap:.65em;padding:0 .65em;border-radius:0;color:var(--text)}
 .topbar nav button span{display:grid;place-items:center;font:13px var(--mono);color:var(--muted);min-width:1.25em}
@@ -103,8 +103,8 @@ main[data-step=import]{display:flex;justify-content:center;align-items:center;pa
 .finder i:nth-child(n+3){align-self:end;rotate:x 180deg}
 .import-page.dragging{outline:none}
 .dragging .dropzone{background:var(--tint)}
-.dragging .finder,.slate{color:var(--accent)}
-.slate{width:clamp(65px,25cqh,108px);margin-bottom:clamp(12px,4cqh,24px)}
+.dragging .finder{color:var(--accent)}
+.import-logo{width:clamp(56px,22cqh,104px);aspect-ratio:1;margin-bottom:clamp(12px,4cqh,24px);pointer-events:none}
 .dropzone h2{font-size:clamp(20px,5.6cqh,24px);font-weight:500}
 .dropzone p{margin:8px 0 clamp(14px,6cqh,30px);font-size:14px}
 .import-actions{display:flex;gap:12px}

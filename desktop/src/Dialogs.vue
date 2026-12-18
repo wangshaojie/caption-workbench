@@ -82,12 +82,13 @@ function jump(issue:Issue) {
             <p v-if="j.error" class="error">{{j.error}}</p>
             <button v-if="j.status==='succeeded'&&automaticProject(j.payload?.project)" class="link"
               @click="openProject('project',automaticProject(j.payload?.project))">打开此工程</button>
-            <div class="row" v-if="['running','queued'].includes(j.status)">
+            <p v-if="j.status==='running'&&j.cancel_requested">正在取消识别…</p>
+            <div class="row" v-else-if="['running','queued'].includes(j.status)">
               <button @click="jobAction(j,'cancel')">取消</button><button class="outline" @click="jobAction(j,'run')">启动 / 恢复</button>
             </div>
-            <div class="row" v-if="['failed','cancelled'].includes(j.status)">
+            <div class="row" v-else-if="j.status==='failed'">
               <button class="outline" @click="jobAction(j,'retry')">继续 / 重试</button>
-              <button v-if="j.status==='failed'" @click="jobAction(j,'retry','transcribe')">从识别重试</button>
+              <button @click="jobAction(j,'retry','transcribe')">从识别重试</button>
             </div>
           </div>
           <p v-if="!w.jobs.length">暂无识别任务</p>

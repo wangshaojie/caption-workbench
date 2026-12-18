@@ -10,7 +10,7 @@ const { stat, lstat, readdir, mkdir, realpath, writeFile, unlink } = require('no
 const { resolve, extname, basename, parse, join, delimiter, isAbsolute, dirname } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { invokePython, videoWatchdog } = require('./python-process.cjs');
-const { configureWindowsRuntime, checkVersion } = require('./runtime-paths.cjs');
+const { componentPaths, configureWindowsRuntime, checkVersion } = require('./runtime-paths.cjs');
 const { Readable } = require('node:stream');
 const { byteRange } = require('./media-range.cjs');
 const { exportPlan, renderExport } = require('./export-output.cjs');
@@ -25,14 +25,18 @@ const hfHome = process.env.HF_HOME || join(process.env.XDG_CACHE_HOME || join(ap
 const hub = process.env.HF_HUB_CACHE || process.env.HUGGINGFACE_HUB_CACHE || join(hfHome,'hub');
 const resources = app.isPackaged ? process.resourcesPath : join(__dirname,'resources');
 const packagedWindows=app.isPackaged && process.platform==='win32';
+const windowIcon=process.platform==='win32' ? join(resources,'CaptionWorkbench.ico')
+  : join(__dirname,'dist','icons','icon_256x256.png');
+if(packagedWindows) app.setAppUserModelId('org.captionworkbench.desktop');
 const storage=modelStorage({
   packaged:app.isPackaged,exe:process.execPath,portableDir:process.env.PORTABLE_EXECUTABLE_DIR,
   userData:app.getPath('userData'),hfHome,hub,fetchFile:(url,options)=>net.fetch(url,options),
   bundledTiny:app.isPackaged || process.env.CAPTION_MANAGED_RUNTIME==='1'?null:join(resources,'models','faster-whisper-tiny')
 });
-const componentHome=app.isPackaged
-  ? join(storage.locations().mode==='portable'?process.env.PORTABLE_EXECUTABLE_DIR||dirname(process.execPath):app.getPath('userData'),'components')
-  : resolve(process.env.CAPTION_COMPONENT_HOME || join(root,'.cache','components'));
+const {home:componentHome,previous:previousComponents,warning:componentWarning}=componentPaths({
+  mode:storage.locations().mode,exe:process.execPath,portableDir:process.env.PORTABLE_EXECUTABLE_DIR,
+  userData:app.getPath('userData'),root,developmentHome:process.env.CAPTION_COMPONENT_HOME
+});
 let mediaTool;
 const bundledCli=join(resources,'whisper.cpp',process.platform+'-'+process.arch,'whisper-cli.exe');
 function cppRuntime() {
@@ -323,12 +327,14 @@ async function components(action, group, mirror, signal, onProgress) {
   }
   try {
     const args=['-B','-X','utf8','-m','caption_workbench.components',action];
+    const reuse=action==='status' && previousComponents && existsSync(previousComponents);
+    if(reuse) args.push('--reuse-from',previousComponents);
     if(action!=='status') args.push(group,'--mirror',mirror);
-    const {stdout}=await invokePython(args,{cwd:root,env,onProgress,timeout:signal?0:30000});
+    const {stdout}=await invokePython(args,{cwd:root,env,onProgress,timeout:signal?0:reuse?180000:30000});
     const info=JSON.parse(stdout);
     if(action==='links') return info;
     mediaTool=info.ffmpeg;
-    return {...info,cpp:cppRuntime()?.kind||'missing'};
+    return {...info,warning:componentWarning||info.warning,cpp:cppRuntime()?.kind||'missing'};
   } catch(error) {
     const message=error.stderr?.trim().split(/\r?\n/).pop();
     throw Error(message||'无法检查运行环境，请检查 Python 和组件目录');
@@ -644,7 +650,7 @@ app.whenReady().then(async () => {
   });
   function makeWindow() {
     const win=new BrowserWindow({width:1380,height:900,minWidth:850,minHeight:660,
-      autoHideMenuBar:true, backgroundColor:'#17181b',webPreferences:{preload:resolve(__dirname,'preload.cjs'),
+      icon:windowIcon,autoHideMenuBar:true, backgroundColor:'#17181b',webPreferences:{preload:resolve(__dirname,'preload.cjs'),
       contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}});
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',e=>e.preventDefault());

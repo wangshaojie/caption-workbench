@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caption-workbench-starter"
+version = "0.3.3"
+description = "Local-first subtitle project engine and CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = ["opencc==1.4.2", "py3langid==0.3.0"]
+
+[project.optional-dependencies]
+asr = ["faster-whisper==1.2.1", "sentencepiece==0.2.1"]
+translation = ["ctranslate2>=4.4,<5", "sentencepiece==0.2.1"]
+
+[tool.setuptools.package-data]
+caption_workbench = ["translation-models.json", "components.json"]
+
+[project.scripts]
+caption-workbench = "caption_workbench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["caption_workbench*"]

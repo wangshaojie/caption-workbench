@@ -1,0 +1,25 @@
+; electron-builder normally removes the entire install tree, including downloaded
+; models. Remove only application files on upgrade and uninstall.
+!macro customRemoveFiles
+  SetOutPath "$TEMP"
+  Delete "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  Delete "$INSTDIR\${UNINSTALL_FILENAME}"
+  Delete "$INSTDIR\chrome_100_percent.pak"
+  Delete "$INSTDIR\chrome_200_percent.pak"
+  Delete "$INSTDIR\d3dcompiler_47.dll"
+  Delete "$INSTDIR\dxcompiler.dll"
+  Delete "$INSTDIR\electron_wer.dll"
+  Delete "$INSTDIR\ffmpeg.dll"
+  Delete "$INSTDIR\icudtl.dat"
+  Delete "$INSTDIR\LICENSE.electron.txt"
+  Delete "$INSTDIR\LICENSES.chromium.html"
+  Delete "$INSTDIR\resources.pak"
+  Delete "$INSTDIR\snapshot_blob.bin"
+  Delete "$INSTDIR\v8_context_snapshot.bin"
+  Delete "$INSTDIR\vk_swiftshader_icd.json"
+  Delete "$INSTDIR\vk_swiftshader.dll"
+  Delete "$INSTDIR\vulkan-1.dll"
+  RMDir /r "$INSTDIR\locales"
+  RMDir /r "$INSTDIR\resources"
+  RMDir "$INSTDIR"
+!macroend

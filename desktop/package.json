@@ -1,0 +1,73 @@
+{
+  "name": "caption-workbench-desktop",
+  "version": "0.3.3",
+  "description": "字幕工作台 · 本地字幕识别、校对、翻译和视频导出",
+  "author": "Caption Workbench contributors",
+  "license": "MIT",
+  "private": true,
+  "main": "main.cjs",
+  "build": {
+    "appId": "org.captionworkbench.desktop",
+    "productName": "Caption Workbench",
+    "directories": {"output":"../release"},
+    "artifactName": "Caption-Workbench-${version}-win-${arch}.${ext}",
+    "afterPack": "./windows-runtime.cjs",
+    "afterAllArtifactBuild": "./artifact-digests.cjs",
+    "electronLanguages": ["zh-CN", "zh-TW", "en-US"],
+    "files": [
+      "dist/**/*",
+      "main.cjs", "preload.cjs", "python-process.cjs", "runtime-paths.cjs",
+      "service-settings.cjs", "settings-file.cjs", "language-models.cjs",
+      "media-range.cjs", "export-output.cjs", "asr-models.cjs", "model-storage.cjs",
+      "asr-catalog.json", "whisper-cpp-catalog.json", "vc-redist.json"
+    ],
+    "win": {
+      "target": ["nsis"],
+      "extraResources": [
+        {
+          "from": "resources/whisper.cpp/win32-x64",
+          "to": "whisper.cpp/win32-x64",
+          "filter": [
+            "whisper-cli.exe",
+            "*.dll",
+            "LICENSE.txt"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "include": "preserve-models.nsh",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Caption-Workbench-${version}-Setup-${arch}.${ext}"
+    },
+    "extraResources": [
+      {"from":"../LICENSE","to":"LICENSE-Caption-Workbench.txt"},
+      {"from":"../docs/THIRD_PARTY.md","to":"THIRD_PARTY.md"},
+      {
+        "from": "../caption_workbench/translation-models.json",
+        "to": "caption_workbench/translation-models.json"
+      }
+    ]
+  },
+  "scripts": {
+    "release:check": "node windows-runtime.cjs --check",
+    "prepare:vc": "node windows-runtime.cjs --prepare-vc",
+    "release:zip": "npm run build && npm run prepare:vc && npm run release:check && electron-builder --win --x64 --config portable-zip.cjs --publish never",
+    "release:installer": "npm run build && npm run prepare:vc && npm run release:check && electron-builder --win nsis --x64 --publish never",
+    "prepare:tiny": "node prepare-tiny.cjs",
+    "build": "vue-tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "lucide-vue-next": "0.525.0",
+    "typescript": "5.9.2",
+    "vite": "7.0.6",
+    "vue": "3.5.18",
+    "vue-tsc": "3.0.4"
+  }
+}

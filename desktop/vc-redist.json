@@ -1,0 +1,16 @@
+{
+  "version": "14.53.37101.0",
+  "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/c8e576595e76c04bbba7ebe3e37a8312ae16ec1280c368a8c0df650ed110366a/Microsoft.VC.14.53.CRT.Redist.X64.base.vsix",
+  "sha256": "c8e576595e76c04bbba7ebe3e37a8312ae16ec1280c368a8c0df650ed110366a",
+  "prefix": "Contents/VC/Redist/MSVC/14.53/x64/Microsoft.VC145.",
+  "files": {
+    "msvcp140.dll": "4dba8c2b637f2da60c84e48af62404afd2744b25157b1b966e678627d5097f01",
+    "msvcp140_1.dll": "171c2f6c23a3937494cf21b0f774b165bc3071ad2cac2686386852b8f16c150e",
+    "msvcp140_2.dll": "317abb9ede4faeea05a064511be5284ef03cc07f4652486f159ebeefbaf2e65e",
+    "msvcp140_atomic_wait.dll": "e45a6fc9a2cc0bc5b5dcb35b2dcb85d595d7dbe55180abc8171bf8d0a07d049d",
+    "msvcp140_codecvt_ids.dll": "20223ba8896848d07454c0c21346631427647da8eeeace68a250becbd2d72066",
+    "vcruntime140.dll": "1d2d871e4333b7f820c06a90b5a59061c285e8ce37f38f1688c535e824f9d62f",
+    "vcruntime140_1.dll": "635bb03b77bf75686a337f78aad38d6f94c74b7bcfc6fb389816e95f9bd97d47",
+    "vcomp140.dll": "3d2a3d720538857006dc426ccc59e1454520cbdf091fcefc9a9d394f0ad32a88"
+  }
+}

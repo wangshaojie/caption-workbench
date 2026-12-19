@@ -3,8 +3,8 @@
 <h1 align="center">字幕工作台 · Caption Workbench</h1>
 
 <p align="center">
-  <strong>本机运行的 Windows 桌面字幕工具</strong><br>
-  把视频里说的话变成字幕：识别、优化、翻译、逐句校对，再导出带字幕的成片。
+  <strong>给视频添加字幕的 Windows 桌面工具</strong><br>
+  自动识别视频里说的话生成字幕，校对、翻译后导出带字幕的 MP4，或 SRT、VTT 等字幕文件。
 </p>
 
 <p align="center">
@@ -233,6 +233,10 @@ MyMemory 按提交的**文字量**计算，匿名额度为每天 5,000 字符；
 (Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-Setup-x64.exe').Hash
 (Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-win-x64.zip').Hash
 ```
+
+## English
+
+**Caption Workbench** is a Windows desktop app that adds subtitles to your videos. It transcribes speech locally with faster-whisper or whisper.cpp, lets you proofread subtitles and translate them into bilingual subtitles, and exports videos with burned-in subtitles or standalone SRT / VTT / ASS subtitle files. Audio and video stay on your computer. Download the latest Windows x64 installer or portable ZIP from [Releases](https://github.com/wangshaojie/caption-workbench/releases/latest). The app interface is currently in Chinese.
 
 ## 开发与文档
 

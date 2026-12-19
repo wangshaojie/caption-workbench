@@ -15,6 +15,7 @@ const { Readable } = require('node:stream');
 const { byteRange } = require('./media-range.cjs');
 const { cueId, appendCueIds } = require('./cue-args.cjs');
 const { exportPlan, renderExport } = require('./export-output.cjs');
+const { batchFileName } = require('./batch-output.cjs');
 app.commandLine.appendSwitch('enable-blink-features','AudioVideoTracks');
 
 const root = resolve(__dirname, '..');
@@ -75,6 +76,7 @@ const specs = {
   modelStorage: { title:'选择模型存储位置（两个引擎共用）', directory:true },
   cacheFolder: { title:'选择识别缓存的存储位置', directory:true },
   media: { title:'打开媒体', ext:Object.keys(mediaTypes).map(k => k.slice(1)) },
+  batchFolder: { title:'选择批量导出文件夹', directory:true },
 };
 for (const ext of ['srt','vtt','ass','json','mp4','mkv']) specs['export-' + ext] = {
   title:'导出 ' + ext.toUpperCase(), ext:[ext], save:true
@@ -250,11 +252,13 @@ async function translationDirectory(target) {
   const file=pack && await storage.store.find(pack,'translation');
   return file?dirname(file):storage.store.directory('translation');
 }
-ipcMain.handle('caption:test-translation', async (event,provider,target,draft) => {
+ipcMain.handle('caption:test-translation', async (event,provider,target,draft,email) => {
   authorize(event);
   if(!['online','llm','offline'].includes(provider) || typeof target!=='string' ||
      !/^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$/.test(target) || target.length>64)
     return {error:'请选择有效的翻译方式和目标语言'};
+  if(email!==undefined && (typeof email!=='string' || email.length>254 || /[\r\n\0]/.test(email)))
+    return {error:'请填写有效的 MyMemory 联系邮箱，或留空使用匿名额度'};
   const env=pythonEnv();
   if(provider==='llm') {
     if(!draft) return {error:'请填写大模型服务设置'};
@@ -262,6 +266,7 @@ ipcMain.handle('caption:test-translation', async (event,provider,target,draft) =
     catch(err) {return {error:err.message}}
   }
   const args=['-m','caption_workbench','test-translation','--provider',provider,'--lang',target];
+  if(provider==='online' && email) opt(args,'--email',email);
   if(provider==='offline') args.push('--model-dir',await translationDirectory(target));
   // Only forward structured results. Never echo process diagnostics or request headers.
   const start=performance.now();
@@ -454,8 +459,33 @@ ipcMain.handle('caption:choose', async (event, kind, source) => {
   }
   const selected=registerFile(path, kind);
   if(plan) pick.get(selected.token).exportPlan=plan;
-  if(kind==='modelStorage') selected.path=path;
+  if(kind==='modelStorage'||kind==='batchFolder') selected.path=path;
   if(kind==='cacheFolder') selected.path=join(path,'caption-workbench-cache');
+  return selected;
+});
+ipcMain.handle('caption:choose-many', async (event, kind) => {
+  authorize(event);
+  if(kind!=='media') throw Error('不支持的文件类别');
+  const spec=specs.media;
+  const owner=BrowserWindow.fromWebContents(event.sender);
+  const answer=await dialog.showOpenDialog(owner,{title:'批量选择视频或音频',
+    filters:[{name:spec.ext.join(' / '),extensions:spec.ext}],properties:['openFile','multiSelections']});
+  if(answer.canceled) return [];
+  return answer.filePaths.filter(p=>Object.hasOwn(mediaTypes,extname(p).toLowerCase())).map(p=>registerFile(p,'media'));
+});
+ipcMain.handle('caption:batch-output', async (event, input) => {
+  authorize(event);
+  if(!input || typeof input!=='object') throw Error('批量导出参数无效');
+  const folder=tokenPath(input.folder,'batchFolder');
+  const info=await stat(folder).catch(()=>null);
+  if(!info?.isDirectory()) throw Error('输出文件夹不存在，请重新选择');
+  const reserved=Array.isArray(input.reserved)?input.reserved.filter(name=>typeof name==='string').slice(0,1000):[];
+  const name=batchFileName(input.stem,input.ext,{overwrite:input.overwrite===true,reserved,
+    exists:candidate=>existsSync(join(folder,candidate))});
+  const path=join(folder,name);
+  const plan=await exportPlan(path);
+  const selected=registerFile(path,'export-'+String(input.ext).toLowerCase());
+  pick.get(selected.token).exportPlan=plan;
   return selected;
 });
 function registerFile(path, kind) {
@@ -554,6 +584,7 @@ Object.assign(commands, {
     const a=['language',projectPath(x),action];
     opt(a,'--provider',provider);
     if(provider!=='llm') opt(a,'--source',x.source);
+    if(provider==='online' && typeof x.onlineEmail==='string') opt(a,'--email',x.onlineEmail);
     if(provider==='offline') opt(a,'--model-dir',await translationDirectory(x.lang));
     if (action === 'translate') {
       opt(a,'--lang',x.lang);

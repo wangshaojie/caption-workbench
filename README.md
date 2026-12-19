@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.13"><img alt="版本 v0.3.13" src="https://img.shields.io/badge/version-v0.3.13-2b7a78?style=flat-square"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14"><img alt="版本 v0.3.14" src="https://img.shields.io/badge/version-v0.3.14-2b7a78?style=flat-square"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-555555?style=flat-square">
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-555555?style=flat-square">
   <img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-2b7a78?style=flat-square">
@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.13/Caption-Workbench-0.3.13-Setup-x64.exe"><strong>⬇ Windows x64 安装版 · v0.3.13 · 139 MB</strong></a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.13/Caption-Workbench-0.3.13-win-x64.zip"><strong>⬇ 解压绿色版 · v0.3.13 · 175 MB</strong></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe"><strong>⬇ Windows x64 安装版 · v0.3.14 · 139 MB</strong></a>　·　
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip"><strong>⬇ 解压绿色版 · v0.3.14 · 174 MB</strong></a>
 </p>
 
 <p align="center">
@@ -25,9 +25,10 @@
   <a href="#四步做出第一条带字幕的视频">快速上手</a>　·　
   <a href="#字幕不准确怎么改">字幕纠错</a>　·　
   <a href="#翻译方式怎么选">翻译方式</a>　·　
+  <a href="#批量添加字幕多个视频一次完成">批量字幕</a>　·　
   <a href="#常见问题">常见问题</a>　·　
   <a href="docs/desktop/README.md">图文教程</a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.13">版本说明</a>　·　
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14">版本说明</a>　·　
   <a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
 </p>
 
@@ -55,9 +56,9 @@
 
 ### 字幕翻译：三种方式，按场景选择
 
-- **在线翻译**：MyMemory，免密钥，逐句发送待译文字；匿名额度每天 5,000 字符。
-- **离线翻译**：本机 Argos 中英互译包，安装后断网可用，目前仅支持中文 ↔ 英语。
-- **自定义大模型**：支持参考上下文和术语表，可生成字幕译文或「口语配音稿」；分批并发请求，遇到限流、超时、回复不完整或内容涉敏时自动缩小批次并重试，已完成的译文会保留，可只补缺失部分。
+- **离线翻译（中英）**：本机 Argos 中英互译包，安装后断网可用、不限量，目前仅支持中文 ↔ 英语。中英互译优先推荐。
+- **自定义大模型**：支持参考上下文和术语表，可生成字幕译文或「口语配音稿」；分批并发请求，遇到限流、超时、回复不完整或内容涉敏时自动缩小批次并重试，已完成的译文会保留，可只补缺失部分。需要其他语言或更准确的译文时推荐使用。
+- **在线翻译（试用）**：MyMemory，免密钥，逐句发送待译文字；匿名额度每天 5,000 字符，在设置中填写联系邮箱后为 50,000 字符，适合临时试用。
 
 ### 逐句校对与双语样式：边听边改
 
@@ -71,6 +72,18 @@
 - **添加可切换字幕轨**：嵌入 MP4 或 MKV，不重新编码音视频（成片容器须兼容现有编码），由播放器决定如何显示。
 - **仅导出字幕文件**：支持 SRT、VTT、ASS、JSON；字幕内容可选原文、译文或双语。
 - 多音轨视频可选成片音轨并保留其他音轨。导出时显示进度、已处理时长和预计剩余时间，可随时取消；先写入临时文件，成功后才替换目标，覆盖已有文件前会确认，不会改动源视频。
+
+### 批量添加字幕：多个视频一次完成
+
+首页点「批量添加字幕」进入独立页面，也可以一次拖入多个视频直接进入。左侧视频队列逐个显示每个视频的处理流程、当前阶段、进度条与百分比，顶部汇总整体进度和当前处理到第几个；右侧统一配置识别、优化、翻译与导出，适合把一批视频按同一套设置输出到同一文件夹。
+
+![批量添加字幕独立页面：左侧显示每个视频的处理流程与进度，右侧配置识别、优化、翻译和导出设置](docs/desktop/batch.png)
+
+- **按流程逐个处理**：依次执行「读取素材 → 识别语音 → 文本优化 / AI 校正 → 翻译字幕（可选） → 压制视频 / 写入字幕轨 / 导出字幕文件」，每个视频卡片会标出已完成、进行中、失败或取消的阶段。
+- **优化结果自动覆盖原文**：批量模式下所有优化结果都会写入字幕，包括数字、否定词变化或改动较大的高风险修改，不再逐条询问；每个视频仍会保存独立工程，可在工程「历史」中恢复原文。
+- **可选翻译与多种导出**：可开启翻译字幕（在线、离线或自定义大模型），并按原文、译文或双语导出；导出方式支持压制字幕到视频（MP4）、添加可切换字幕轨（MP4 / MKV）或仅导出 SRT / VTT / ASS / JSON，也可统一去除标点。
+- **命名与覆盖**：输出沿用 `<视频名>-带字幕.<扩展名>` 命名，默认不覆盖已有文件，同批次或已有同名文件会自动追加 `-2`、`-3`；勾选「覆盖同名文件」后会替换目标文件夹中的同名文件，源视频不会被修改。
+- **停止、继续与失败隔离**：处理中可随时停止；已完成项保留，未完成或取消的视频留在队列中，可继续处理剩余项或只重试失败项；单个视频失败不会中断后面的任务。
 
 ### 工程与恢复：自动保存，进度不丢
 
@@ -93,6 +106,8 @@
 | <img src="docs/desktop/generate.png" width="440" alt="选择语言、识别模型和是否翻译"> | <img src="docs/desktop/optimization-review.png" width="440" alt="逐条预览 AI 校正建议"> |
 | **双语字幕与去除标点** | **导出视频** |
 | <img src="docs/desktop/bilingual.png" width="440" alt="双语字幕与去除标点预览"> | <img src="docs/desktop/out.png" width="440" alt="选择输出方式和字幕内容"> |
+| **批量添加字幕（处理中）** | **批量添加字幕（全部完成）** |
+| <img src="docs/desktop/batch.png" width="440" alt="批量处理中：每个视频显示流程阶段、进度和当前处理项"> | <img src="docs/desktop/batch-done.png" width="440" alt="批量完成：每个视频显示优化条数、翻译语言和导出文件名"> |
 
 </details>
 
@@ -145,9 +160,9 @@
 
 | 你的需求 | 选择 | 需要注意 |
 | --- | --- | --- |
-| 偶尔翻一段短视频，想直接试试 | **在线翻译 · MyMemory** | 无需密钥，联网逐句翻译。匿名额度每天 5,000 字符，长片可能中途用完。 |
-| 内部会议、未发布素材，或要断网使用 | **离线翻译** | 在「设置 → 翻译服务」按方向下载中文转英语或英语转中文的翻译包，并按提示安装离线推理组件。目前仅支持中英互译。 |
-| 访谈、课程、产品介绍，人名和术语多 | **自定义大模型** | 能参考相邻字幕和术语，适合跨句理解和统一译名。需自行配置服务；AI 校正和翻译分别请求，可能分别计费。 |
+| 中英互译，想免配置长期使用；内部会议、未发布素材或断网使用 | **离线翻译（中英）** | 在「设置 → 翻译服务」按方向下载中文转英语或英语转中文的翻译包，并按提示安装离线推理组件。下载后不限量、可断网使用，目前仅支持中英互译。 |
+| 访谈、课程、产品介绍，人名和术语多，或需要其他语言 | **自定义大模型** | 能参考相邻字幕和术语，适合跨句理解和统一译名。需自行配置服务，可使用提供免费额度的服务商；AI 校正和翻译分别请求，可能分别计费。 |
+| 偶尔翻一小段，暂时不想配置 | **在线翻译（试用）· MyMemory** | 无需密钥，联网逐句翻译。匿名额度每天 5,000 字符，填写联系邮箱后为 50,000 字符；额度按 IP 共享，长片可能中途用完。 |
 
 如果原声说的是「语音识别」，识别结果却写成「语音时别」，直接翻译可能把错误带进译文。**校正先处理原文，翻译再处理意思。** 建议先在「设置 → 文本优化」填写主题、人名和术语（已知错词可写成 `语音时别 → 语音识别`），再按需开启 AI 校正和翻译。
 
@@ -157,7 +172,7 @@
 <details>
 <summary>在线翻译额度、大模型设置与费用说明</summary>
 
-MyMemory 按提交的**文字量**计算，200 句平均每句 25 个字符就接近一天的[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)；[单次请求上限](https://mymemory.translated.net/doc/spec.php)为 500 个 UTF-8 字节，工作台会把过长的字幕拆开翻译再合并。网络不通、请求过快或额度用完都可能中断翻译，已完成的译文会保留，恢复后点「重试翻译」只补缺失部分。
+MyMemory 按提交的**文字量**计算，匿名额度为每天 5,000 字符；在「设置 → 翻译服务 → 在线翻译」填写自己的联系邮箱（会随请求发送给 MyMemory）后，额度提高到每天 50,000 字符。额度按 IP 共享，200 句平均每句 25 个字符就接近一天的[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)，长片建议改用离线翻译（中英）或自定义大模型；[单次请求上限](https://mymemory.translated.net/doc/spec.php)为 500 个 UTF-8 字节，工作台会把过长的字幕拆开翻译再合并。网络不通、请求过快或额度用完都可能中断翻译，已完成的译文会保留，恢复后点「重试翻译」只补缺失部分。
 
 ![设置中的服务商预设、密钥输入框、获取模型和测试连接按钮](docs/desktop/llm-presets.png)
 
@@ -212,11 +227,11 @@ MyMemory 按提交的**文字量**计算，200 句平均每句 25 个字符就�
 
 ## 文件校验
 
-本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.13/Caption-Workbench-0.3.13-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.13/Caption-Workbench-0.3.13-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
+本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.13-Setup-x64.exe').Hash
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.13-win-x64.zip').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-win-x64.zip').Hash
 ```
 
 ## 开发与文档

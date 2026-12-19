@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { ArrowRight, ChevronDown, FileText, FolderOpen, Plus, Captions, ChevronRight } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, FileText, FolderOpen, Plus, Captions, ChevronRight, Layers } from 'lucide-vue-next'
 import { bridge, type RecentProject } from './bridge'
-import { w, go, locked, dropMedia, importMedia, openProject, showModal } from './workbench'
+import { w, go, locked, dropMedia, importMedia, openProject, openBatch, showModal } from './workbench'
 
 const dragging=ref(false)
 const projects=ref<RecentProject[]>([])
@@ -17,12 +17,20 @@ function shortcut(e:KeyboardEvent) {
   if(e.code==='KeyI') {e.preventDefault();void importMedia()}
   if(e.code==='KeyO') {e.preventDefault();void openProject('project')}
 }
-onMounted(async()=>{
-  window.addEventListener('keydown',shortcut)
+async function loadRecent() {
   try { projects.value=(await bridge.recent()).filter(item=>item.name!==w.project?.name) }
   catch { /* Opening a project manually remains available if its folder is unavailable. */ }
+}
+const refreshRecent=()=>void loadRecent()
+onMounted(async()=>{
+  window.addEventListener('keydown',shortcut)
+  window.addEventListener('caption-batch-updated',refreshRecent)
+  await loadRecent()
 })
-onUnmounted(()=>window.removeEventListener('keydown',shortcut))
+onUnmounted(()=>{
+  window.removeEventListener('keydown',shortcut)
+  window.removeEventListener('caption-batch-updated',refreshRecent)
+})
 </script>
 
 <template>
@@ -36,15 +44,20 @@ onUnmounted(()=>window.removeEventListener('keydown',shortcut))
     </div>
     <div class="dropzone">
       <div class="finder" aria-hidden="true"><i/><i/><i/><i/></div>
+      <div class="hero-badge">本地优先 · 音视频不上传</div>
       <img class="import-logo" src="/icons/icon_256x256.png" alt="" draggable="false">
       <h2>{{dragging?'松开以导入':'拖放视频到这里'}}</h2>
       <p>支持 MP4、MOV、MKV、WebM 等视频和音频文件</p>
+      <div class="hero-chips" aria-hidden="true"><span>本地识别</span><span>双语字幕</span><span>一键成片</span></div>
       <div class="import-actions">
         <button class="primary" @click="importMedia()" :disabled="locked" title="Ctrl + I" aria-keyshortcuts="Control+i">
           <Plus/>{{w.media?'更换视频':'导入视频'}}
         </button>
         <button class="outline" :disabled="locked" @click="showModal('import')" title="打开 SRT、VTT 或带时间戳的原稿">
           <FileText/>导入字幕
+        </button>
+        <button class="outline" :disabled="locked" @click="openBatch" title="一次选择多个视频，自动识别、优化并批量导出">
+          <Layers/>批量添加字幕
         </button>
       </div>
     </div>

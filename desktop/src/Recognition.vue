@@ -189,7 +189,8 @@ const progressText=computed(()=>{
 <style scoped>
 .setup-progress{flex:1;display:grid;gap:5px;min-width:0}
 .setup-progress progress{width:100%}
-.model-ready{display:flex;align-items:center;gap:.4em;color:var(--good)}
+.model-ready{display:inline-flex;align-items:center;gap:.4em;color:var(--good);width:fit-content;padding:.28em .65em;border:1px solid #7ee0b23d;border-radius:999px;background:#7ee0b20f}
+.model-ready .hint{border-left-color:#ffffff1f}
 .translation-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,1.15fr);gap:.7em}
 .translation-fields .field{margin:.85em 0 .6em}
 .source-language{display:grid;grid-template-columns:5.4em minmax(0,1fr);align-items:center}

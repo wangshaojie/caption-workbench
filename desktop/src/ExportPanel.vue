@@ -93,9 +93,6 @@ watch(()=>[w.track,w.output,format.value,w.skipPending,prefs.stripPunctuation],(
 .revise{margin-top:.7em}
 .revise .link{color:var(--muted)}
 .next-video p{text-align:center}
-progress{height:7px;border:0;border-radius:4px;overflow:hidden}
-progress:determinate{appearance:none}
-progress::-webkit-progress-bar{background:var(--control)}
-progress::-webkit-progress-value{background:var(--accent);transition:width .2s linear}
+progress{height:8px}
 .times{flex-wrap:wrap;gap:.25em .7em;font-size:13px;color:var(--muted)}
 </style>

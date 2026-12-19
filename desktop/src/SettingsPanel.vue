@@ -8,7 +8,7 @@ import LanguageServiceFields from './LanguageServiceFields.vue'
 import ModelManager from './ModelManager.vue'
 import TranslationModels from './TranslationModels.vue'
 import TranslationTest from './TranslationTest.vue'
-import { translator, translationModes, onlineNotice, onlineTarget, target, translationSpeeds, slowModelHint } from './workbench'
+import { translator, translationModes, onlineNotice, onlineTarget, validOnlineEmail, target, translationSpeeds, slowModelHint } from './workbench'
 import TargetLanguage from './TargetLanguage.vue'
 import StyleControls from './StyleControls.vue'
 import { HardDrive } from 'lucide-vue-next'
@@ -55,6 +55,11 @@ onMounted(async()=>{
 })
 watch(()=>w.settingsPage,()=>{if(content.value) content.value.scrollTop=0})
 async function saveSettings() {
+  options.myMemoryEmail=options.myMemoryEmail.trim()
+  if(options.myMemoryEmail && !validOnlineEmail(options.myMemoryEmail)) {
+    w.settingsPage='translation'
+    throw Error('请填写有效的 MyMemory 联系邮箱，或留空使用匿名额度')
+  }
   try {termMap(options.optimization.terms)}
   catch(err) {w.settingsPage='optimization';throw err}
   if(service.key||service.clear||service.url!==w.service.url||service.model!==w.service.model) {
@@ -151,6 +156,7 @@ async function saveSettings() {
         </template>
         <div v-show="w.settingsPage==='translation'">
           <h2>翻译服务</h2>
+          <p class="translation-guide" v-if="options.translator==='online'">中英互译推荐<b>离线翻译</b>，不限量；术语表或其他语言用<b>自定义大模型</b>；在线翻译免配置，适合试用。</p>
           <div class="tabs translators" role="group" aria-label="默认翻译方式">
             <button v-for="(label,id) in translationModes" :key="id" type="button" :aria-pressed="options.translator===id"
               @click="options.translator=id;editLlm=false;w.error=''">{{label}}</button>
@@ -161,7 +167,9 @@ async function saveSettings() {
             <b>MyMemory · 无需账号和 API 密钥</b>
             <p v-if="options.autoOnlineTarget">识别后自动切换方向，中文译成英语，英语译成简体中文。其他语言默认译成{{languages[options.target]||options.target}}。</p>
             <p>{{onlineNotice}}私密内容建议用离线翻译。</p>
-            <TranslationTest provider="online" :target="options.autoOnlineTarget?onlineTarget(options.source,options.target):options.target"/>
+            <label class="field online-email">联系邮箱（可选）<input v-model.trim="options.myMemoryEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" spellcheck="false" placeholder="留空使用匿名额度"></label>
+            <p class="hint">邮箱会随翻译请求发送给 MyMemory，请填写自己的邮箱，可将每日额度提高到 50,000 字符。</p>
+            <TranslationTest provider="online" :email="options.myMemoryEmail" :target="options.autoOnlineTarget?onlineTarget(options.source,options.target):options.target"/>
           </div>
           <TranslationModels v-else-if="options.translator==='offline'" :target="options.target" :pending="!!storage" @select="options.target=$event"/>
           <TranslationTest v-if="options.translator==='offline'&&runtimeInfo?.groups.inference.source!=='missing'" provider="offline" :target="options.target"/>
@@ -243,6 +251,8 @@ nav .spin{margin-left:auto;width:1em}
 .settings-page .row .field{margin:0}
 .settings-page .hint{margin-top:.5em}
 .settings-page .translators{margin:.65em 0 1.3em}
+.translation-guide{margin:.25em 0 .15em;line-height:1.6}
+.translation-guide b{color:var(--text);font-weight:600}
 .online{padding-top:1.35em;border-top:1px solid var(--line)}
 .online p{margin-top:.45em}
 .extra-service{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:1.5em;padding-top:1em;gap:.3em}

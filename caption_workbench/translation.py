@@ -20,8 +20,9 @@ from .subtitles import _simplifier
 
 
 PACKS = json.loads(Path(__file__).with_name("translation-models.json").read_text(encoding="utf8"))
-_QUOTA = "MyMemory 在线翻译额度已用完或请求受限。请稍后重试，或切换到离线翻译或自定义大模型。"
+_QUOTA = "MyMemory 在线翻译额度已用完或请求受限。匿名额度每天 5,000 字符，填写联系邮箱后为 50,000 字符。请稍后重试，或切换到离线翻译或自定义大模型。"
 _UNAVAILABLE = "无法连接 MyMemory，请检查网络，或改用离线翻译。"
+_ONLINE_EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 
 def detect_language(cues):
@@ -35,7 +36,7 @@ def detect_language(cues):
     return str(classify(sample)[0])
 
 
-def translator(kind, source, target, cues, model_dir):
+def translator(kind, source, target, cues, model_dir, email=""):
     source = (source or detect_language(cues)).lower()
     target = target.lower()
     if source in {"zh-cn", "zh-hans"}:
@@ -45,7 +46,7 @@ def translator(kind, source, target, cues, model_dir):
     if source == target:
         raise LanguageError("原文和目标语言相同，请检查原文语言和翻译目标语言")
     if kind == "online":
-        return MyMemory(source, target)
+        return MyMemory(source, target, email)
     if kind == "offline":
         return Offline(source, target, model_dir)
     raise LanguageError("请选择可用的翻译方式")
@@ -93,14 +94,25 @@ class TextTranslator:
 
 
 class MyMemory(TextTranslator):
-    def __init__(self, source, target):
+    def __init__(self, source, target, email=""):
         super().__init__(source, target, "mymemory")
+        if email is None:
+            email = ""
+        if not isinstance(email, str):
+            raise LanguageError("MyMemory 联系邮箱格式不正确，请在设置中修改或留空")
+        email = email.strip()
+        if email and (len(email) > 254 or not _ONLINE_EMAIL.fullmatch(email)):
+            raise LanguageError("MyMemory 联系邮箱格式不正确，请在设置中修改或留空")
+        self.email = email
         codes = {"zh": "zh-CN"}
         self.pair = codes.get(source, source) + "|" + codes.get(target, target)
         self._open = build_opener(_NoRedirect()).open
 
     def translate(self, text):
-        query = urlencode({"q": text, "langpair": self.pair})
+        params = {"q": text, "langpair": self.pair}
+        if self.email:
+            params["de"] = self.email
+        query = urlencode(params)
         request = Request("https://api.mymemory.translated.net/get?" + query,
                           headers={"Accept": "application/json", "User-Agent": "CaptionWorkbench/0.2"})
         try:

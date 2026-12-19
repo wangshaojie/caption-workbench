@@ -132,6 +132,43 @@ class TranslationTests(TestCase):
         self.assertEqual(result[0].translations["zh"], "欢迎 & 你好")
         self.assertEqual(result[1], cues[1])
 
+    def test_optional_email_raises_quota_and_sends_only_email_as_extra_parameter(self):
+        client = MyMemory("en", "zh", "  user@example.com ")
+        self.assertEqual(client.email, "user@example.com")
+        client._open = mock.Mock(return_value=answer("你好"))
+        run_language([Cue(0, 1000, "Hello & welcome!", id="a")], provider=client,
+                     mode="translate", language="zh")
+        req = client._open.call_args.args[0]
+        self.assertEqual(parse_qs(urlsplit(req.full_url).query), {
+            "q": ["Hello & welcome!"], "langpair": ["en|zh-CN"], "de": ["user@example.com"]})
+        self.assertFalse(req.has_header("Authorization"))
+        for invalid in ["plain", "a@b", "a b@example.com", "a@@example.com", "x" * 250 + "@e.cn", 123]:
+            with self.assertRaisesRegex(LanguageError, "邮箱格式"):
+                MyMemory("en", "zh", invalid)
+        with self.assertRaisesRegex(LanguageError, "邮箱格式"):
+            translator("online", "en", "zh", [Cue(0, 1000, "Hello")], None, email="bad")
+
+    def test_connection_check_and_language_cli_forward_mymemory_email(self):
+        with TemporaryDirectory() as d, redirect_stdout(StringIO()) as output, \
+                mock.patch("urllib.request.OpenerDirector.open", side_effect=lambda *a, **k: answer("你好")) as fetch:
+            self.assertEqual(cli.main(["test-translation", "--provider", "online", "--lang", "zh",
+                                       "--email", "user@example.com"]), 0)
+            self.assertEqual(parse_qs(urlsplit(fetch.call_args.args[0].full_url).query)["de"],
+                             ["user@example.com"])
+            self.assertEqual(json.loads(output.getvalue())["translated"], "你好")
+            path = Path(d) / "sample.db"
+            project.create(path, [Cue(0, 1000, "Hello world", id="a")], [], "test")
+            with redirect_stderr(StringIO()):
+                self.assertEqual(cli.main(["language", str(path), "translate", "--provider", "online",
+                                           "--lang", "zh", "--source", "en", "--email", "user@example.com"]), 0)
+            self.assertEqual(parse_qs(urlsplit(fetch.call_args.args[0].full_url).query)["de"],
+                             ["user@example.com"])
+        with mock.patch("urllib.request.OpenerDirector.open") as fetch, redirect_stdout(StringIO()) as output:
+            self.assertEqual(cli.main(["test-translation", "--provider", "online", "--lang", "zh",
+                                       "--email", "not-an-email"]), 1)
+            fetch.assert_not_called()
+            self.assertIn("邮箱格式", json.loads(output.getvalue())["error"])
+
     def test_utf8_limits_keep_words_and_multibyte_text_intact(self):
         text = "🚀中文。Hello world " * 155 + "你好" * 400
         chunks = list(_segments(text))

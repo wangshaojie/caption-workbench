@@ -52,7 +52,7 @@ const catalog=require('../caption_workbench/translation-models.json');
      await p.getByLabel('翻译目标语言').selectOption('en');
      await response.waitFor({state:'detached'});
    }
-   await button('离线翻译').click();
+   await button('离线翻译（中英）').click();
    await p.getByRole('button',{name:'下载 英语 → 中文 翻译包'}).waitFor();
    await shot('offline');
    await button('测试翻译').click();
@@ -148,7 +148,7 @@ const catalog=require('../caption_workbench/translation-models.json');
    await p.reload();
    await button('设置').click();
    await button('翻译服务').click();
-   assert.equal(await button('离线翻译').getAttribute('aria-pressed'),'true');
+   assert.equal(await button('离线翻译（中英）').getAttribute('aria-pressed'),'true');
    await button('取消').click();
    // Exercise cancellation while the local tokenizer/translator is loading.
    const next=join(temp,'继续翻译.db');

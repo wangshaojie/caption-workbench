@@ -24,11 +24,12 @@ export const translationSpeeds={
 // The old model field remembered the last dropdown choice. New profiles default
 // to the balanced Small model on both engines.
 export const engines:Engine[]=['faster-whisper','whisper.cpp']
-export const translationModes={online:'在线翻译',offline:'离线翻译',llm:'自定义大模型'}
+export const translationModes={offline:'离线翻译（中英）',llm:'自定义大模型',online:'在线翻译（试用）'}
 export type TranslationMode=keyof typeof translationModes
 export const packs:Record<string,string>={zh_en:'中文 → 英语',en_zh:'英语 → 中文'}
 export const packFor=(lang:string)=>lang==='en'?'zh_en':lang==='zh'?'en_zh':''
-export const onlineNotice='将待译字幕逐句发送给 MyMemory，不上传音视频。匿名额度每天 5,000 字符。'
+export const onlineNotice='将待译字幕逐句发送给 MyMemory，不上传音视频。匿名额度每天 5,000 字符，填写联系邮箱后为 50,000 字符。'
+export const validOnlineEmail=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length<=254
 // Deep reasoning models spend most of the request on thinking, which makes a
 // long subtitle job slow. The same service often hosts a lighter model.
 const slowModels=['minimax-m3','minimax-m4']
@@ -37,7 +38,7 @@ export const slowModelHint=(model:string)=>slowModels.some(name=>model.toLowerCa
   : ''
 export const modelKey=(engine:Engine)=>engine==='whisper.cpp'?'cppModel':'defaultModel'
 const initial = {defaultModel:'small', cppModel:'small', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
-  translator:'' as TranslationMode|'',autoOnlineTarget:true, translationSpeed:'balanced' as keyof typeof translationSpeeds,
+  translator:'' as TranslationMode|'',autoOnlineTarget:true, myMemoryEmail:'', translationSpeed:'balanced' as keyof typeof translationSpeeds,
   autoOptimize:true, optimization:{...defaultOptimization},
   output:'burn' as Output, softFormat:'mp4', fileFormat:'srt',
   stripPunctuation:false, style:{...baseStyle}, translationStyle:{...baseTranslationStyle}}
@@ -56,6 +57,7 @@ function preferences() {
     }
     if(!engines.includes(saved.engine)) delete saved.engine
     if(!Object.hasOwn(translationModes,saved.translator)) delete saved.translator
+    if(typeof saved.myMemoryEmail!=='string') delete saved.myMemoryEmail
     if(!Object.hasOwn(translationSpeeds,saved.translationSpeed)) delete saved.translationSpeed
     if(saved.optimization && !Object.hasOwn(correctionSpeeds,saved.optimization.speed)) delete saved.optimization.speed
     if(saved.autoOnlineTarget===undefined && saved.target && !['zh','en'].includes(saved.target)) saved.autoOnlineTarget=false
@@ -66,7 +68,7 @@ function preferences() {
 export const prefs = reactive(preferences())
 watch(prefs, value => localStorage.setItem('caption-preferences', JSON.stringify(value)))
 export const steps = ['import','recognize','style','export'] as const
-export type Panel = typeof steps[number]
+export type Panel = typeof steps[number] | 'batch'
 export type Modal = ''|'settings'|'tasks'|'qc'|'history'|'tools'|'edit'|'pending'|'import'|'optimize'
 type FollowUp={lang:string;optimize:boolean;automatic?:boolean}
 export const w = reactive({
@@ -270,7 +272,7 @@ export const generating = computed(()=>!!currentJob.value && !['failed','cancell
 export const locked = computed(()=>!!w.busy || generating.value)
 export const format = computed(()=>w.output==='burn'?'mp4':w.output==='soft'?w.softFormat:w.fileFormat)
 export function canGo(panel:Panel) {
-  if(panel==='import') return true
+  if(panel==='import'||panel==='batch') return true
   return panel==='recognize'?!!w.media:!!w.state
 }
 export const jobLabels:Record<string,string> = {queued:'排队中',running:'进行中',succeeded:'已完成',failed:'失败',cancelled:'已取消'}
@@ -482,7 +484,8 @@ export function openProject(type:'project'|'subtitles'|'script',recent?:string) 
 export function dropMedia(e:DragEvent) {
   if(locked.value) return
   const files=e.dataTransfer?.files
-  if(!files||files.length!==1) return report('请一次拖入一个视频或音频文件')
+  if(!files?.length) return report('请一次拖入一个视频或音频文件')
+  if(files.length>1) return void dropBatch(e)
   void importMedia({file:files[0]})
 }
 export function importMedia({file,next=false}:{file?:File;next?:boolean}={}) {
@@ -614,6 +617,7 @@ export async function language(mode:'translate'|'correct', only=false, variant='
     await checkTranslation(provider,lang)
     resetLanguageTask(mode==='correct')
     await cmd('language',{mode,id:only?w.selected:undefined,ids,lang,variant,provider,source:provider==='online'?sourceLanguage.value:prefs.source,
+      onlineEmail:provider==='online'?prefs.myMemoryEmail:undefined,
       glossary:provider==='llm'?w.glossary?.token:undefined,
       speed:provider==='llm'?prefs.translationSpeed:undefined,
       resume:mode==='translate'&&!targeted&&resume})
@@ -752,6 +756,289 @@ export async function previewOptimization() {
 export async function finishOptimization() {
   await applyOptimization(review.revision,review.changes.filter(c=>c.checked))
   w.modal=''
+}
+
+export type BatchStatus='pending'|'active'|'done'|'failed'|'cancelled'
+export type BatchPhase='probe'|'recognize'|'optimize'|'translate'|'export'
+export interface BatchStage {key:BatchPhase;label:string}
+export interface BatchItem {
+  id:number; media:Selection; name:string; status:BatchStatus; stage:string; progress:number;
+  detail:string; message:string; warning:string; jobId?:string; project?:Selection; output?:Selection;
+  durationMs:number; optimized:number; risky:number; lang:string;
+  phase:BatchPhase|''; done:BatchPhase[]; plan:BatchStage[]
+}
+export const batch=reactive({
+  items:[] as BatchItem[], folder:null as Selection|null,
+  output:prefs.output as Output, softFormat:prefs.softFormat, fileFormat:prefs.fileFormat,
+  track:'source' as 'source'|'target'|'bilingual', stripPunctuation:prefs.stripPunctuation,
+  translate:false, optimize:true, optimization:{...prefs.optimization} as Optimization,
+  overwrite:false, running:false, stopping:false, current:0, stage:'', summary:'', error:'',
+})
+let batchSeq=0, batchConfigured=false
+const batchDelay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms))
+function batchCall<T>(name:string,args:Record<string,unknown>={},progress?:((a:number,b:number,c?:number,d?:number)=>void)|((a:number,b:boolean)=>void)):Promise<T>{
+  return bridge.command(name,args,progress as any).then(result=>{
+    if(result.code!==0) throw Error(result.error||'操作失败，请重试')
+    return result.data as T
+  })
+}
+export const batchFormat=computed(()=>batch.output==='burn'?'mp4':batch.output==='soft'?batch.softFormat:batch.fileFormat)
+export const batchProblem=computed(()=>{
+  if(!batch.items.length) return '请先添加视频'
+  if(!batch.folder) return '请选择输出文件夹'
+  if(batch.optimize) {
+    if(batch.optimization.ai && !w.service.ready) return '请先配置 AI 校正所用的自定义大模型，或改用本地整理'
+    try { termMap(batch.optimization.terms) } catch(err) { return errorMessage(err) }
+  }
+  if(batch.translate) {
+    if(translator.value==='llm' && !w.service.ready) return '请先配置翻译所用的自定义大模型，或关闭翻译字幕'
+    if(translator.value==='offline') {
+      if(!packFor(prefs.target) || (prefs.source && !['zh','en'].includes(prefs.source)))
+        return '离线翻译仅支持中文和英语互译'
+      if(!w.catalogs.translation[packFor(prefs.target)]?.ready) return '请先下载离线翻译包，或更换翻译方式'
+    }
+  }
+  if(batch.track!=='source' && !batch.translate) return '导出译文或双语前请先开启翻译字幕'
+  return ''
+})
+watch(()=>batch.translate,value=>{ if(!value && batch.track!=='source') batch.track='source' })
+watch(()=>batch.track,value=>{ if(value!=='source' && !batch.translate) batch.translate=true })
+export function batchPlanStages():BatchStage[] {
+  const stages:BatchStage[]=[{key:'probe',label:'读取素材'},{key:'recognize',label:'识别语音'}]
+  if(batch.optimize) stages.push({key:'optimize',label:batch.optimization.ai?'AI 校正':'文本优化'})
+  if(batch.translate) stages.push({key:'translate',label:'翻译字幕'})
+  stages.push({key:'export',label:batch.output==='file'?`导出 ${batch.fileFormat.toUpperCase()}`
+    :batch.output==='soft'?`写入 ${batch.softFormat.toUpperCase()}`:'压制视频'})
+  return stages
+}
+export function openBatch() {
+  if(!batchConfigured && !batch.running) {
+    batchConfigured=true
+    Object.assign(batch,{
+      output:prefs.output, softFormat:prefs.softFormat, fileFormat:prefs.fileFormat,
+      track:'source', stripPunctuation:prefs.stripPunctuation, translate:false,
+      optimize:true, optimization:{...prefs.optimization}, overwrite:false,
+    })
+  }
+  go('batch')
+  void refreshModels().catch(report)
+  void refreshRuntime().catch(report)
+}
+export function closeBatch() {
+  if(batch.running) return
+  go('import')
+}
+export function addBatchMedia(list:Selection[]) {
+  let added=0
+  for(const media of list) {
+    if(!media) continue
+    batch.items.push({id:++batchSeq,media,name:media.name,status:'pending',stage:'等待处理',progress:0,
+      detail:'',message:'',warning:'',durationMs:0,optimized:0,risky:0,lang:'',phase:'',done:[],plan:[]})
+    added++
+  }
+  if(added) { batch.summary=''; batch.error='' }
+  return added
+}
+export async function chooseBatchFiles() {
+  try {
+    const files=await bridge.chooseMany('media')
+    if(files?.length) addBatchMedia(files)
+  } catch(err) { report(err) }
+}
+export async function dropBatch(e:DragEvent) {
+  if(locked.value || batch.running) return
+  const files=e.dataTransfer?.files
+  if(!files?.length) return
+  try {
+    const list:Selection[]=[]
+    for(const file of Array.from(files)) list.push(await bridge.drop(file))
+    addBatchMedia(list)
+    if(w.panel!=='batch') openBatch()
+  } catch(err) { report(err) }
+}
+export function removeBatchItem(id:number) {
+  if(batch.running) return
+  const index=batch.items.findIndex(item=>item.id===id)
+  if(index>=0) batch.items.splice(index,1)
+}
+export function clearBatch() {
+  if(batch.running) return
+  batch.items=[]
+  batch.summary=batch.error=''
+}
+export async function chooseBatchFolder() {
+  try {
+    const folder=await bridge.choose('batchFolder')
+    if(folder) batch.folder=folder
+  } catch(err) { report(err) }
+}
+export async function cancelBatch() {
+  if(!batch.running || batch.stopping) return
+  batch.stopping=true
+  const item=batch.items.find(item=>item.id===batch.current)
+  if(item?.jobId) void batchCall('jobs-cancel',{id:item.jobId}).catch(()=>{})
+  if(batch.stage==='optimize'||batch.stage==='translate') void bridge.cancelLanguage().catch(()=>{})
+  else if(batch.stage==='export') void bridge.cancelExport().catch(()=>{})
+}
+interface BatchProposal {revision:number;changes:Suggestion[];partial?:{completed:number;total:number;reason:string}}
+function batchOptimize(item:BatchItem,projectToken:string) {
+  const options=batch.optimization
+  return batchCall<BatchProposal>('optimize',{project:projectToken,ai:options.ai,glossary:w.glossary?.token,
+    data:{clean:options.clean,topic:options.topic,speed:options.speed,terms:termMap(options.terms)}},
+    options.ai?((done:number,total:number)=>{ item.progress=total?Math.min(1,done/total):0 }):undefined)
+}
+export async function startBatch() {
+  if(batch.running) return
+  batch.error=''
+  try {
+    if(batchProblem.value) throw Error(batchProblem.value)
+    if(!batch.items.some(item=>item.status!=='done')) throw Error('所有视频都已处理完成')
+    await Promise.all([refreshModels(),refreshRuntime()])
+    if(batchProblem.value) throw Error(batchProblem.value)
+    const info=runtimeInfo.value
+    if(!info) throw Error('无法检查本机运行环境，请稍后重试')
+    if(info.groups.media.source==='missing') throw Error('请先安装 FFmpeg 与 FFprobe')
+    const cpp=w.engine==='whisper.cpp'
+    if(!cpp && info.groups.asr.source==='missing') throw Error('请先安装 faster-whisper 引擎')
+    if(missingCli.value) throw Error('未找到 whisper-cli，请检查引擎安装')
+    const custom=cpp?w.modelFile:w.modelFolder
+    if(!custom && !catalog.value[w.model]?.ready) throw Error('请先在「设置 → 识别模型」下载所选模型')
+    if(batch.translate && translator.value==='offline' && !w.catalogs.translation[packFor(prefs.target)]?.ready)
+      throw Error('请先下载离线翻译包，或更换翻译方式')
+  } catch(err) { batch.error=errorMessage(err); return }
+  batch.running=true; batch.stopping=false; batch.summary=''; batch.error=''
+  let stopped=false, failed=0, completedNow=0
+  const reserved=batch.items.map(item=>item.output?.name).filter((name):name is string=>!!name)
+  try {
+    for(const item of batch.items) {
+      if(item.status==='done') continue
+      if(batch.stopping) { stopped=true; break }
+      Object.assign(item,{status:'active' as BatchStatus,stage:'探测媒体',progress:0,detail:'',message:'',warning:'',
+        optimized:0,risky:0,output:undefined,jobId:undefined,lang:'',phase:'probe' as BatchPhase|'',done:[] as BatchPhase[],
+        plan:batchPlanStages()})
+      batch.current=item.id; batch.stage='probe'
+      try {
+        const info=await batchCall<{duration_ms:number;has_video:boolean;has_audio:boolean}>('probe',{media:item.media.token})
+        item.durationMs=info.duration_ms||0
+        if(!info.has_audio) throw Error('没有可用的音轨，无法识别')
+        if(batch.output!=='file' && !info.has_video) throw Error('该文件没有画面，不能导出带字幕视频')
+        item.done.push('probe')
+        if(batch.stopping) { item.status='cancelled'; item.stage='已取消'; item.phase=''; stopped=true; break }
+        const project=await bridge.choose('autoProject',item.media.token)
+        if(!project) throw Error('无法创建字幕工程')
+        item.project=project
+        item.phase='recognize'
+        item.stage='排队识别'; item.progress=0; batch.stage='recognize'
+        const job=await batchCall<Job>('jobs-add',{project:project.token,media:item.media.token,
+          model:w.model,prompt:recognitionPrompt(batch.optimization),language:prefs.source,
+          device:cpuOnly.value?'cpu':prefs.device,engine:w.engine,modelFile:w.modelFile?.token,
+          modelDir:w.modelFolder?.token,audioTrack:0})
+        item.jobId=job.id
+        let state=job, cancelSent=false
+        while(!['succeeded','failed','cancelled'].includes(state.status)) {
+          await batchDelay(600)
+          if(batch.stopping && !cancelSent) { cancelSent=true; try { await batchCall('jobs-cancel',{id:job.id}) } catch {} }
+          state=await batchCall<Job>('jobs-get',{id:job.id})
+          if(state.status==='queued') { item.stage='排队识别'; item.progress=0 }
+          else if(state.status==='running') {
+            const step=state.steps?.find(step=>step.status==='running')
+            item.stage=batch.stopping?'正在取消':stageLabels[step?.name||'']||'识别语音'
+            item.progress=typeof state.progress==='number'?Math.max(0,Math.min(1,state.progress)):0
+          }
+        }
+        item.jobId=undefined
+        if(state.status==='cancelled' || batch.stopping) { item.status='cancelled'; item.stage='已取消'; stopped=true; break }
+        if(state.status!=='succeeded') throw Error(state.error||'识别失败')
+        item.progress=1
+        const data=await batchCall<Project>('show',{project:project.token,media:item.media.token})
+        if(data.media_matches===false) throw Error('工程与视频不匹配，请重新处理')
+        item.done.push('recognize')
+        const sourceLanguageCode=prefs.source||data.source_language||''
+        if(batch.optimize) {
+          if(data.cues?.length) {
+            item.phase='optimize'
+            item.stage=batch.optimization.ai?'AI 校正字幕':'本地整理字幕'; item.progress=0; batch.stage='optimize'
+            const result=await batchOptimize(item,project.token)
+            if(batch.stopping) { item.status='cancelled'; item.stage='已取消'; stopped=true; break }
+            const changes=result.changes||[]
+            item.optimized=changes.length
+            item.risky=changes.filter(change=>!!change.warning).length
+            if(changes.length) await batchCall('optimize',{project:project.token,apply:true,
+              data:{revision:result.revision,changes:Object.fromEntries(changes.map(change=>[change.id,change.text]))}})
+            if(result.partial) item.warning=partialMessage(result.partial)
+            item.progress=1
+          }
+          item.done.push('optimize')
+        }
+        let lang=''
+        if(batch.translate) {
+          item.phase='translate'
+          item.stage=translator.value==='llm'?'AI 翻译字幕':translator.value==='offline'?'离线翻译字幕':'在线翻译字幕'
+          item.progress=0; batch.stage='translate'
+          const source=normalizedSource(sourceLanguageCode)
+          lang=translator.value==='online' && prefs.autoOnlineTarget?onlineTarget(source,prefs.target):prefs.target
+          if(!lang) throw Error('请选择有效的目标语言')
+          item.lang=lang
+          await batchCall('language',{project:project.token,mode:'translate',lang,variant:'subtitles',
+            provider:translator.value,source:translator.value==='online'?source:prefs.source,
+            onlineEmail:translator.value==='online'?prefs.myMemoryEmail:undefined,
+            glossary:translator.value==='llm'?w.glossary?.token:undefined,
+            speed:translator.value==='llm'?prefs.translationSpeed:undefined,resume:false},
+            (done:number,total:number)=>{ item.progress=total?Math.min(1,done/total):0 })
+          item.progress=1
+          if(batch.stopping) { item.status='cancelled'; item.stage='已取消'; stopped=true; break }
+          item.done.push('translate')
+        }
+        const ext=batchFormat.value
+        const stem=item.name.replace(/\.[^.]+$/,'')||item.name
+        item.phase='export'
+        item.stage='准备导出'; item.progress=0; batch.stage='export'
+        const out=await bridge.batchOutput({folder:batch.folder!.token,stem,ext,overwrite:batch.overwrite,reserved})
+        reserved.push(out.name)
+        const track=batch.output==='file'&&ext==='json'?'source':batch.track
+        const exportLang=track==='source'?'':lang||prefs.target
+        const style=track==='bilingual'?{source:prefs.style,target:prefs.translationStyle}
+          :track==='target'?prefs.translationStyle:prefs.style
+        if(batch.output==='file') {
+          item.stage=`导出 ${ext.toUpperCase()}`
+          await batchCall('export',{project:project.token,output:out.token,stripPunctuation:batch.stripPunctuation,
+            lang:exportLang,bilingual:track==='bilingual',style:ext==='ass'?JSON.stringify(style):undefined,allowPending:false})
+        } else {
+          item.stage=batch.output==='soft'?'写入字幕轨':'压制字幕'
+          await batchCall('burn',{project:project.token,media:item.media.token,output:out.token,
+            stripPunctuation:batch.stripPunctuation,audioTrack:0,allAudio:false,
+            lang:exportLang,bilingual:track==='bilingual',soft:batch.output==='soft',
+            style:batch.output==='burn'?JSON.stringify(style):undefined,allowPending:false},
+            (first:number,second:boolean)=>{ item.progress=item.durationMs?Math.min(1,first/item.durationMs):0; if(second) item.stage='正在完成写入' })
+        }
+        item.done.push('export'); item.phase=''
+        item.progress=1; item.output=out; item.status='done'; item.stage='已完成'
+        const notes:string[]=[]
+        if(batch.optimize) notes.push(item.optimized?`优化 ${item.optimized} 条${item.risky?`（含 ${item.risky} 条高风险）`:''}`:'无需优化')
+        if(batch.translate) notes.push('已翻译 '+lang.toUpperCase())
+        notes.push('已导出 '+out.name)
+        item.message=notes.join(' · ')
+        completedNow++
+      } catch(err) {
+        if(batch.stopping) { item.status='cancelled'; item.stage='已取消'; stopped=true }
+        else { item.status='failed'; item.stage='失败'; item.detail=errorMessage(err); failed++ }
+        if(item.jobId) {
+          const id=item.jobId; item.jobId=undefined
+          try { await batchCall('jobs-cancel',{id}) } catch {}
+        }
+      }
+    }
+  } finally {
+    batch.running=false; batch.stopping=false; batch.current=0; batch.stage=''
+  }
+  const total=batch.items.length
+  const done=batch.items.filter(item=>item.status==='done').length
+  batch.summary=stopped?`已停止处理：已完成 ${done} / ${total} 个`+(failed?`，失败 ${failed} 个`:'')
+    :failed?`处理完成：成功 ${done} 个，失败 ${failed} 个`:`全部完成：共 ${done} 个视频`
+  if(completedNow) {
+    window.dispatchEvent(new Event('caption-batch-updated'))
+    notify('批量处理完成：已处理 '+completedNow+' 个视频')
+  }
 }
 let pending: (FollowUp & {id:string;project:Selection;range:boolean})|null=null
 export async function generate(range?:{start:number;end:number}) {

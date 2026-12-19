@@ -7,6 +7,8 @@ async function withModelProgress(progress,channel,...args) {
 }
 contextBridge.exposeInMainWorld('caption', Object.freeze({
   choose: (kind, source) => ipcRenderer.invoke('caption:choose', kind, source),
+  chooseMany: kind => ipcRenderer.invoke('caption:choose-many', kind),
+  batchOutput: input => ipcRenderer.invoke('caption:batch-output', input),
   recent: () => ipcRenderer.invoke('caption:recent'),
   drop: file => ipcRenderer.invoke('caption:drop', webUtils.getPathForFile(file)),
   audioSignal: (token,track) => ipcRenderer.invoke('caption:audio-signal',token,track),
@@ -14,7 +16,7 @@ contextBridge.exposeInMainWorld('caption', Object.freeze({
   openVideo: token => ipcRenderer.invoke('caption:open-video', token),
   settings: input => ipcRenderer.invoke('caption:settings', input),
   languageModels: input => ipcRenderer.invoke('caption:language-models', input),
-  testTranslation: (provider,target,draft)=>ipcRenderer.invoke('caption:test-translation',provider,target,draft),
+  testTranslation: (provider,target,draft,email)=>ipcRenderer.invoke('caption:test-translation',provider,target,draft,email),
   asrModels: engine => ipcRenderer.invoke('caption:models',engine),
   modelLocations: () => ipcRenderer.invoke('caption:model-locations'),
   openModelDirectory: engine => ipcRenderer.invoke('caption:open-model-directory',engine),

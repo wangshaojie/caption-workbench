@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, LoaderCircle, PlugZap, Play } from 'lucide-vu
 import { bridge, type ServiceDraft, type TranslationTestResult } from './bridge'
 import { languages, languageError, packFor, w, type TranslationMode } from './workbench'
 
-const props=defineProps<{provider:TranslationMode;target:string;service?:ServiceDraft;secondary?:boolean}>()
+const props=defineProps<{provider:TranslationMode;target:string;service?:ServiceDraft;secondary?:boolean;email?:string}>()
 const busy=ref(false)
 const result=ref<TranslationTestResult>()
 const feedback=ref<HTMLElement>()
@@ -17,7 +17,7 @@ const elapsed=computed(()=>{
   return ms>=1000?(ms/1000).toFixed(2)+' 秒':ms+' 毫秒'
 })
 let revision=0
-watch([()=>props.target,()=>props.provider,()=>props.service,
+watch([()=>props.target,()=>props.provider,()=>props.service,()=>props.email,
   ()=>offline.value&&w.catalogs.translation[packFor(props.target)]?.source],()=>{
   revision++
   busy.value=false
@@ -30,7 +30,7 @@ async function test() {
   result.value=undefined
   try {
     const draft=props.provider==='llm'&&props.service?{...props.service}:undefined
-    const reply=await bridge.testTranslation(props.provider,props.target,draft)
+    const reply=await bridge.testTranslation(props.provider,props.target,draft,props.provider==='online'?props.email:undefined)
     if(id===revision) result.value=reply
   } catch {
     if(id===revision) result.value={error:'无法启动测试，请重新打开工作台后重试'}

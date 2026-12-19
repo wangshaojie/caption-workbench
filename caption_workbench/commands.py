@@ -65,6 +65,7 @@ def add_parsers(sub, language):
     q.add_argument("--variant", choices=("subtitles", "dubbing"), default="subtitles")
     q.add_argument("--provider", choices=("llm", "online", "offline"), default="llm")
     q.add_argument("--source", type=language, help="翻译原文语言，留空在本机自动检测")
+    q.add_argument("--email", help="MyMemory 联系邮箱，填写后每日额度从 5,000 提高到 50,000 字符")
     q.add_argument("--model-dir", type=Path, help="离线翻译包所在目录")
     q.add_argument("--batch-size", type=int, help="覆盖每批条数，校正默认 10 条，大模型翻译默认 6 条")
     q.add_argument("--speed", choices=("stable", "balanced", "fast"), default="balanced",
@@ -73,6 +74,7 @@ def add_parsers(sub, language):
     check = sub.add_parser("test-translation", help="使用固定示例检查翻译服务，不读写字幕工程")
     check.add_argument("--provider", choices=("llm", "online", "offline"), required=True)
     check.add_argument("--lang", type=language, required=True)
+    check.add_argument("--email", help="MyMemory 联系邮箱，填写后每日额度从 5,000 提高到 50,000 字符")
     check.add_argument("--model-dir", type=Path)
     opt = sub.add_parser("optimize", help="从标准输入读取 JSON，预览或应用原文优化")
     opt.add_argument("project", type=Path)
@@ -188,7 +190,7 @@ def _test_translation(a):
             provider = Provider(os.getenv("CAPTION_LLM_BASE_URL", ""), os.getenv("CAPTION_LLM_MODEL", ""),
                                 timeout=20, retries=0)
         else:
-            provider = translator(a.provider, source, a.lang, cues, a.model_dir)
+            provider = translator(a.provider, source, a.lang, cues, a.model_dir, email=a.email)
         # No project, translation memory or user-supplied text. Exercise the
         # normal request format and subtitle validation, even for a single cue.
         result = run_language(cues, provider=provider, mode="translate", language=a.lang,
@@ -298,7 +300,7 @@ def _run_language(a):
     if selected:
         if provider is None:
             from .translation import translator
-            provider = translator(a.provider, a.source, a.lang, original, a.model_dir)
+            provider = translator(a.provider, a.source, a.lang, original, a.model_dir, email=a.email)
         mem = TranslationMemory(a.project.with_name(a.project.name + ".memory.sqlite"))
         cancel = os.environ.get("CAPTION_LANGUAGE_CANCEL")
         # TranslationMemory checkpoints each validated batch for crash recovery.

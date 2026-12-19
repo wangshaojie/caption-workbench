@@ -1,4 +1,4 @@
-export interface Selection { token:string; name:string; url?:string; audio?:boolean }
+export interface Selection { token:string; name:string; url?:string; audio?:boolean; path?:string }
 export interface RecentProject { name:string; title:string; modified:number }
 export type Engine = 'faster-whisper'|'whisper.cpp'
 export type ModelKind = Engine|'translation'
@@ -32,6 +32,8 @@ declare global {
     caption: {
       choose(kind:'modelStorage'|'cacheFolder'):Promise<(Selection & {path:string})|null>;
       choose(kind:string, source?:string):Promise<Selection|null>;
+      chooseMany(kind:'media'):Promise<Selection[]>;
+      batchOutput(input:{folder:string;stem:string;ext:string;overwrite:boolean;reserved:string[]}):Promise<Selection>;
       recent():Promise<RecentProject[]>;
       drop(file:File):Promise<Selection>;
       audioSignal(token:string|null,track:number):Promise<boolean|null>;
@@ -50,7 +52,7 @@ declare global {
       cancelDownload():Promise<void>;
       languageModels(input:{url:string;key:string;clear:boolean}):Promise<{models:string[];error?:never}|{error:string;models?:never}>;
       settings(input?:ServiceDraft):Promise<Service>;
-      testTranslation(provider:'online'|'offline'|'llm',target:string,draft?:ServiceDraft):Promise<TranslationTestResult>;
+      testTranslation(provider:'online'|'offline'|'llm',target:string,draft?:ServiceDraft,email?:string):Promise<TranslationTestResult>;
       cancelLanguage():Promise<void>;
       cancelExport():Promise<void>;
       command(name:string, data:Record<string,unknown>, progress?:

@@ -30,7 +30,7 @@ AI 校正和大模型翻译遇到 HTTP 422 时，如果服务明确报告参数�
 
 在「设置 → 翻译服务」选择默认方式。识别时和校对页的「更多」也可以切换。翻译开关默认关闭。在线翻译的「自动中英互译」优先使用语音识别得到的语言。导入字幕或打开缺少识别记录的旧工程时，会在本机用 py3langid 检测开头一段字幕。也可以手动指定语言。
 
-- 在线翻译调用 [MyMemory 的 GET 接口](https://mymemory.translated.net/doc/spec.php)。每次只提交待译文本和语言方向，不附带大模型地址、密钥、音视频、时间轴、术语或邻近字幕。文本位于 HTTPS 请求的查询参数中，敏感内容请选离线翻译。[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)每天 5,000 字符，单次最多 500 个 UTF-8 字节。超长字幕会拆分请求再合并，保留时间轴。在线额度不足时停止，已完成的句子保留。
+- 在线翻译（试用）调用 [MyMemory 的 GET 接口](https://mymemory.translated.net/doc/spec.php)。每次只提交待译文本和语言方向，不附带大模型地址、密钥、音视频、时间轴、术语或邻近字幕；如果填写了联系邮箱，还会把邮箱作为 `de` 参数一并提交。文本位于 HTTPS 请求的查询参数中，敏感内容请选离线翻译。[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)每天 5,000 字符，填写有效邮箱后为每天 50,000 字符（按网络出口 IP 共享），单次最多 500 个 UTF-8 字节。超长字幕会拆分请求再合并，保留时间轴。在线额度不足时停止，已完成的句子保留。中英互译优先推荐离线翻译，需要其他语言或更准确的译文时使用自定义大模型；在线翻译作为无需配置的试用入口。
 - 离线翻译按方向读取 [Argos Translate](https://www.argosopentech.com/) 1.9 翻译包。程序按清单校验 SHA-256，使用 SentencePiece 分词，使用 CTranslate2 在 CPU 上推理。无需安装 Argos 应用。两个包中的说明标明原始模型来自 Jörg Tiedemann 与 Santhosh Thottingal 的 OPUS-MT（2020），原始模型许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。[中文转英语](https://argos-net.com/v1/translate-zh_en-1_9.argosmodel)和[英语转中文](https://argos-net.com/v1/translate-en_zh-1_9.argosmodel)均按需下载，缺少文件或校验失败会中止，不会切换到在线服务。
 - 自定义大模型用于上下文翻译、AI 校正和口语配音稿。支持兼容 Chat Completions 的地址和模型。地址可填 `https://provider.example/v1` 或以 `/chat/completions` 结尾的完整请求地址。远程地址要求 HTTPS，本机环回地址支持无密钥 HTTP。密钥从 `CAPTION_LLM_API_KEY` 读取，不写入项目或命令参数。大模型接收相关文字与设定范围的上下文。AI 校正可以和离线翻译同时开启，此时校正仍会访问大模型。
 
@@ -55,7 +55,7 @@ AI 校正和大模型翻译遇到 HTTP 422 时，如果服务明确报告参数�
 
 ### CLI 选择翻译方式
 
-默认保留 `--provider llm`，显式指定 `online` 才会访问 MyMemory。省略 `--source` 会自动检测原文语言。`--model-dir` 指向直接包含翻译包的目录。
+默认保留 `--provider llm`，显式指定 `online` 才会访问 MyMemory；此时可用 `--email` 传入联系邮箱（例如 `--email you@example.com`）以使用每天 50,000 字符的额度，省略时按匿名额度请求。省略 `--source` 会自动检测原文语言。`--model-dir` 指向直接包含翻译包的目录。
 
 ~~~powershell
 python -m caption_workbench language demo.db translate --provider online --source zh --lang en --resume

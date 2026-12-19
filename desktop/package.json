@@ -1,6 +1,6 @@
 {
   "name": "caption-workbench-desktop",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "字幕工作台 · 本地字幕识别、校对、翻译和视频导出",
   "author": "Caption Workbench contributors",
   "license": "MIT",
@@ -18,7 +18,7 @@
       "dist/**/*",
       "main.cjs", "preload.cjs", "python-process.cjs", "runtime-paths.cjs",
       "service-settings.cjs", "settings-file.cjs", "language-models.cjs",
-      "media-range.cjs", "export-output.cjs", "asr-models.cjs", "model-storage.cjs",
+      "media-range.cjs", "export-output.cjs", "batch-output.cjs", "asr-models.cjs", "model-storage.cjs",
       "cue-args.cjs",
       "asr-catalog.json", "whisper-cpp-catalog.json", "vc-redist.json"
     ],

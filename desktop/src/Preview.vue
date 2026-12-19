@@ -188,7 +188,7 @@ const tip=computed(()=>{
     </div>
     <div class="controls">
       <button v-if="intervals" title="上一条字幕" aria-label="上一条字幕" :disabled="!adjacent.prev" @click="adjacent.prev && select(adjacent.prev)"><SkipBack/></button>
-      <button :aria-label="playing?'暂停':'播放'" :disabled="!canPlay" @click="toggle"><Pause v-if="playing" fill="currentColor"/><Play v-else fill="currentColor"/></button>
+      <button class="play" :aria-label="playing?'暂停':'播放'" :disabled="!canPlay" @click="toggle"><Pause v-if="playing" fill="currentColor"/><Play v-else fill="currentColor"/></button>
       <button v-if="intervals" title="下一条字幕" aria-label="下一条字幕" :disabled="!adjacent.next" @click="adjacent.next && select(adjacent.next)"><SkipForward/></button>
       <span><b>{{clock(w.time)}}</b> / {{clock(w.duration)}}</span>
       <div class="scrub" :class="{marked:intervals}" :style="{'--fill':100*w.time/(w.duration||1)+'%'}">

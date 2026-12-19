@@ -16,20 +16,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe"><strong>⬇ Windows x64 安装版 · v0.3.14 · 139 MB</strong></a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip"><strong>⬇ 解压绿色版 · v0.3.14 · 174 MB</strong></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
 </p>
 
 <p align="center">
-  <a href="#功能一览">功能一览</a>　·　
-  <a href="#四步做出第一条带字幕的视频">快速上手</a>　·　
-  <a href="#字幕不准确怎么改">字幕纠错</a>　·　
-  <a href="#翻译方式怎么选">翻译方式</a>　·　
-  <a href="#批量添加字幕多个视频一次完成">批量字幕</a>　·　
-  <a href="#常见问题">常见问题</a>　·　
-  <a href="docs/desktop/README.md">图文教程</a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14">版本说明</a>　·　
-  <a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <a href="#功能一览">功能一览</a>　　<a href="#四步做出第一条带字幕的视频">快速上手</a>　　<a href="#字幕不准确怎么改">字幕纠错</a>　　<a href="#翻译方式怎么选">翻译方式</a>　　<a href="#批量添加字幕多个视频一次完成">批量字幕</a><br>
+  <a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
 </p>
 
 > [!NOTE]

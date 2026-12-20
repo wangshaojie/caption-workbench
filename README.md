@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14"><img alt="版本 v0.3.14" src="https://img.shields.io/badge/version-v0.3.14-2b7a78?style=flat-square"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.15"><img alt="版本 v0.3.15" src="https://img.shields.io/badge/version-v0.3.15-2b7a78?style=flat-square"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-555555?style=flat-square">
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-555555?style=flat-square">
   <img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-2b7a78?style=flat-square">
@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
 </p>
 
 <p align="center">
-  <a href="#功能">功能</a>　　<a href="#快速上手">快速上手</a>　　<a href="#翻译方式">翻译方式</a>　　<a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.14">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <a href="#功能">功能</a>　　<a href="#快速上手">快速上手</a>　　<a href="#翻译方式">翻译方式</a>　　<a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.15">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
 </p>
 
 > [!NOTE]
@@ -93,11 +93,11 @@
 
 ## 文件校验
 
-本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.14/Caption-Workbench-0.3.14-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
+本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-Setup-x64.exe').Hash
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.14-win-x64.zip').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.15-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.15-win-x64.zip').Hash
 ```
 
 ## English

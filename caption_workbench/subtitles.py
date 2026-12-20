@@ -169,22 +169,28 @@ def _ass_options(data: dict) -> dict:
 
 def _ass_styles(style: str | None, bilingual: bool) -> dict[str, dict]:
     data = json.loads(style) if style is not None else {}
-    if not (bilingual and isinstance(data, dict) and data.keys() == {"source", "target"}):
+    if not (bilingual and isinstance(data, dict) and {"source", "target"} <= data.keys() <= {"source", "target", "order"}):
         return {"Default": _ass_options(data)}
 
     source, target = _ass_options(data["source"]), _ass_options(data["target"])
+    order = data.get("order", "target-top")
+    if order not in ("target-top", "source-top"):
+        raise ValueError("字幕样式参数不正确")
+    upper_name, upper = ("Translation", target) if order == "target-top" else ("Default", source)
+    lower_name, lower = ("Default", source) if order == "target-top" else ("Translation", target)
     # libass stacks events on the same layer away from the edge, in file order.
-    # Keep the translation above the source, even when either text wraps.
+    # The upper line reserves room for the lower line, even when either wraps.
     if source["position"] == target["position"]:
         if source["position"] == "bottom":
-            target["margin"] = max(target["margin"], source["margin"])
-            return {"Default": source, "Translation": target}
+            upper["margin"] = max(upper["margin"], lower["margin"])
+            return {lower_name: lower, upper_name: upper}
         if source["position"] == "top":
-            source["margin"] = max(source["margin"], target["margin"])
-        else:
-            # Anchor the two blocks on opposite sides of the vertical midpoint.
-            target.update(position="bottom", margin=50)
-            source.update(position="top", margin=50)
+            lower["margin"] = max(lower["margin"], upper["margin"])
+            return {upper_name: upper, lower_name: lower}
+        # Anchor the two blocks on opposite sides of the vertical midpoint.
+        upper.update(position="bottom", margin=50)
+        lower.update(position="top", margin=50)
+        return {upper_name: upper, lower_name: lower}
     return {"Translation": target, "Default": source}
 
 

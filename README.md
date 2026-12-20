@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.15"><img alt="版本 v0.3.15" src="https://img.shields.io/badge/version-v0.3.15-2b7a78?style=flat-square"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.16"><img alt="版本 v0.3.16" src="https://img.shields.io/badge/version-v0.3.16-2b7a78?style=flat-square"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-555555?style=flat-square">
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-555555?style=flat-square">
   <img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-2b7a78?style=flat-square">
@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.16/Caption-Workbench-0.3.16-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.16/Caption-Workbench-0.3.16-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
 </p>
 
 <p align="center">
-  <a href="#功能">功能</a>　　<a href="#快速上手">快速上手</a>　　<a href="#翻译方式">翻译方式</a>　　<a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.15">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <a href="#功能">功能</a>　　<a href="#快速上手">快速上手</a>　　<a href="#翻译方式">翻译方式</a>　　<a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.16">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
 </p>
 
 > [!NOTE]
@@ -35,7 +35,7 @@
 - **语音识别**：在本机运行 faster-whisper（默认）或 whisper.cpp，支持中文、英语、日语等 14 种语言，提供 Tiny 到 Large-v3 模型；识别中显示进度与剩余时间，音视频不上传。
 - **字幕校对**：逐句修改文字和起止时间、试听片段；支持搜索、锁定和过滤，每句都有修改记录，可在「历史」中恢复。可用本地整理修正错词和口语，或接入自定义大模型做 AI 校正。
 - **双语翻译**：原文和译文可同时显示；修改原文后，对应译文会标记「待复核」，可逐句修改或一键重译。
-- **字幕样式**：原文和译文可分别设置字体、字号、颜色、描边、位置和边距，支持去除标点与原文转简体。
+- **字幕样式**：内置 8 种样式预设，原文和译文可分别设置字体、字号、颜色、描边、位置和边距，并可切换原文与译文的上下顺序；支持去除标点与原文转简体。
 - **界面主题**：暗金与暖白浅色两套主题，可在「设置 → 外观」随时切换。
 - **导出成片**：压制字幕到 MP4、嵌入可切换字幕轨（MP4 / MKV），或仅导出 SRT / VTT / ASS / JSON（原文、译文或双语），不改动源视频。
 - **批量添加字幕**：一次拖入多个视频，按同一套设置依次处理，逐个显示阶段与进度；支持停止、继续、重试失败项，每个视频保存独立工程。
@@ -93,11 +93,11 @@
 
 ## 文件校验
 
-本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.15/Caption-Workbench-0.3.15-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
+本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.16/Caption-Workbench-0.3.16-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.16/Caption-Workbench-0.3.16-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.15-Setup-x64.exe').Hash
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.15-win-x64.zip').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.16-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.16-win-x64.zip').Hash
 ```
 
 ## English

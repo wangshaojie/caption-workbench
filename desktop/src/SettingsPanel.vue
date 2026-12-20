@@ -99,7 +99,7 @@ async function saveSettings() {
   if(prefs.output!==options.output && w.hasVideo) w.output=options.output
   if(prefs.fileFormat!==options.fileFormat) w.fileFormat=options.fileFormat
   if(prefs.softFormat!==options.softFormat) w.softFormat=options.softFormat
-  if(prefs.target!==options.target || prefs.stripPunctuation!==options.stripPunctuation || JSON.stringify([prefs.style,prefs.translationStyle])!==
+  if(prefs.target!==options.target || prefs.stripPunctuation!==options.stripPunctuation || prefs.bilingualOrder!==options.bilingualOrder || JSON.stringify([prefs.style,prefs.translationStyle])!==
     JSON.stringify([options.style,options.translationStyle])) w.exported=null
   Object.assign(prefs,options)
   if(target.value!==previousTarget) {w.track='source';w.exported=null}

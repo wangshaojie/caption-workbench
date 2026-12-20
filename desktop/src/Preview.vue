@@ -37,10 +37,10 @@ const captions=computed(()=>{
   const lines=visible.value.map(subtitleText)
   const source=lines.map(c=>c.source).filter(Boolean).join('\n')
   const translation=lines.map(c=>c.translations[target.value]).filter(Boolean).join('\n')
-  return ([
-    {id:'target',style:prefs.translationStyle,text:showTarget && (translation || (sample && '译文样式示例'))},
-    {id:'source',style:prefs.style,text:showSource && source}
-  ] as const).filter(line=>line.text)
+  const targetLine={id:'target' as const,style:prefs.translationStyle,text:showTarget && (translation || (sample && '译文样式示例'))}
+  const sourceLine={id:'source' as const,style:prefs.style,text:showSource && source}
+  const ordered=prefs.bilingualOrder==='source-top'?[sourceLine,targetLine]:[targetLine,sourceLine]
+  return ordered.filter(line=>line.text)
 })
 // At a shared edge the outer line reserves room for its full wrapped height.
 const groups=computed(()=>['top','center','bottom'].map(position=>{

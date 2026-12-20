@@ -84,6 +84,35 @@ class SubtitleTests(unittest.TestCase):
                 self.assertIn(",2,64,64,540,1", result)
                 self.assertIn(",8,64,64,540,1", result)
 
+    def test_bilingual_shared_position_can_stack_original_above_translation(self):
+        cue = Cue(0, 1000, "原文", translations={"en": "English"})
+        margins = dict(source=4, target=12)
+        for position in ("top", "center", "bottom"):
+            style = dict(source=dict(margin=margins["source"], position=position),
+                         target=dict(margin=margins["target"], position=position), order="source-top")
+            result = render([cue], "ass", "en", True, style=json.dumps(style))
+            events = [line.split(",")[3] for line in result.splitlines() if line.startswith("Dialogue:")]
+            self.assertEqual(events, ["Translation", "Default"] if position == "bottom" else ["Default", "Translation"])
+            styles = {line.split(",")[0]: line for line in result.splitlines() if line.startswith("Style: ")}
+            if position == "bottom":
+                # Upper original reserves room for the lower translation.
+                self.assertTrue(styles["Style: Default"].endswith(",2,64,64,130,1"))
+                self.assertTrue(styles["Style: Translation"].endswith(",2,64,64,130,1"))
+            elif position == "top":
+                # Lower translation keeps its larger margin below the upper original.
+                self.assertTrue(styles["Style: Default"].endswith(",8,64,64,43,1"))
+                self.assertTrue(styles["Style: Translation"].endswith(",8,64,64,130,1"))
+            else:
+                # Original occupies the upper half, translation the lower half.
+                self.assertTrue(styles["Style: Default"].endswith(",2,64,64,540,1"))
+                self.assertTrue(styles["Style: Translation"].endswith(",8,64,64,540,1"))
+
+    def test_bilingual_order_validation(self):
+        cue = Cue(0, 1000, "原文", translations={"en": "English"})
+        for data in [dict(source={}, target={}, order="middle"), dict(source={}, target={}, order=None)]:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                render([cue], "ass", "en", True, style=json.dumps(data))
+
     def test_bilingual_styles_validate_both_tracks(self):
         cue = Cue(0, 1000, "原文", translations={"en": "English"})
         for data in [dict(source={}, target=dict(font="Arial\n[Events]")), dict(source=None, target={}),

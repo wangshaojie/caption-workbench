@@ -9,6 +9,7 @@ export const baseStyle = {font:'Microsoft YaHei', size:52, color:'#ffffff', stro
 export const baseTranslationStyle = {...baseStyle, size:46, color:'#ffdf00', outline:4}
 export type Output = 'burn'|'soft'|'file'
 export type Theme = 'dark'|'light'
+export type BilingualOrder = 'target-top'|'source-top'
 export type SettingsPage = 'models'|'recognition'|'optimization'|'translation'|'style'|'export'|'appearance'|'cache'|'runtime'
 export const correctionSpeeds={
   stable:'稳定 · 每批 6 条，逐批处理',
@@ -42,7 +43,8 @@ const initial = {theme:'dark' as Theme, defaultModel:'small', cppModel:'small', 
   translator:'' as TranslationMode|'',autoOnlineTarget:true, myMemoryEmail:'', translationSpeed:'balanced' as keyof typeof translationSpeeds,
   autoOptimize:true, optimization:{...defaultOptimization},
   output:'burn' as Output, softFormat:'mp4', fileFormat:'srt',
-  stripPunctuation:false, style:{...baseStyle}, translationStyle:{...baseTranslationStyle}}
+  stripPunctuation:false, bilingualOrder:'target-top' as BilingualOrder,
+  style:{...baseStyle}, translationStyle:{...baseTranslationStyle}}
 const modelDefaultFlag='caption-model-default-v2'
 function preferences() {
   try {
@@ -59,6 +61,7 @@ function preferences() {
     if(!engines.includes(saved.engine)) delete saved.engine
     if(!Object.hasOwn(translationModes,saved.translator)) delete saved.translator
     if(saved.theme!=='light' && saved.theme!=='dark') delete saved.theme
+    if(saved.bilingualOrder!=='source-top' && saved.bilingualOrder!=='target-top') delete saved.bilingualOrder
     if(typeof saved.myMemoryEmail!=='string') delete saved.myMemoryEmail
     if(!Object.hasOwn(translationSpeeds,saved.translationSpeed)) delete saved.translationSpeed
     if(saved.optimization && !Object.hasOwn(correctionSpeeds,saved.optimization.speed)) delete saved.optimization.speed
@@ -1001,7 +1004,7 @@ export async function startBatch() {
         reserved.push(out.name)
         const track=batch.output==='file'&&ext==='json'?'source':batch.track
         const exportLang=track==='source'?'':lang||prefs.target
-        const style=track==='bilingual'?{source:prefs.style,target:prefs.translationStyle}
+        const style=track==='bilingual'?{source:prefs.style,target:prefs.translationStyle,order:prefs.bilingualOrder}
           :track==='target'?prefs.translationStyle:prefs.style
         if(batch.output==='file') {
           item.stage=`导出 ${ext.toUpperCase()}`
@@ -1167,7 +1170,7 @@ export async function exportFile() {
   const video=w.output!=='file'
   w.busy=video?'正在导出视频':'正在导出字幕'
   const track=ext==='json'?'source':w.track
-  const style=track==='bilingual'?{source:prefs.style, target:prefs.translationStyle}
+  const style=track==='bilingual'?{source:prefs.style, target:prefs.translationStyle, order:prefs.bilingualOrder}
     :track==='target'?prefs.translationStyle:prefs.style
   if(video) Object.assign(videoExport,{active:true,stopping:false,processedMs:0,totalMs:w.duration,finishing:false,started:performance.now(),remainingMs:0})
   try {

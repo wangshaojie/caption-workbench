@@ -63,7 +63,7 @@ select{width:auto}
 .suggestion label>span{min-width:0}
 .suggestion button{padding:0}
 .suggestion input{margin-top:.15em}
-.picked{background:var(--tint);border-color:#8a6b3d}
+.picked{background:var(--tint);border-color:var(--picked-border)}
 .suggestion small,.suggestion b,.after{display:flex;align-items:center;gap:.5em;margin:0}
 .suggestion small{flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .suggestion b{color:var(--warn)}

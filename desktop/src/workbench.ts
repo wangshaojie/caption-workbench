@@ -8,7 +8,8 @@ export const baseStyle = {font:'Microsoft YaHei', size:52, color:'#ffffff', stro
   outline:3, position:'bottom', margin:6, box:false, bold:true}
 export const baseTranslationStyle = {...baseStyle, size:46, color:'#ffdf00', outline:4}
 export type Output = 'burn'|'soft'|'file'
-export type SettingsPage = 'models'|'recognition'|'optimization'|'translation'|'style'|'export'|'cache'|'runtime'
+export type Theme = 'dark'|'light'
+export type SettingsPage = 'models'|'recognition'|'optimization'|'translation'|'style'|'export'|'appearance'|'cache'|'runtime'
 export const correctionSpeeds={
   stable:'稳定 · 每批 6 条，逐批处理',
   balanced:'均衡 · 每批 10 条，最多 6 批并发',
@@ -37,7 +38,7 @@ export const slowModelHint=(model:string)=>slowModels.some(name=>model.toLowerCa
   ? '当前模型的深度思考会让字幕处理明显变慢。同一服务地址下通常还有更快模型，例如 DeepSeek-Flash。'
   : ''
 export const modelKey=(engine:Engine)=>engine==='whisper.cpp'?'cppModel':'defaultModel'
-const initial = {defaultModel:'small', cppModel:'small', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
+const initial = {theme:'dark' as Theme, defaultModel:'small', cppModel:'small', engine:'faster-whisper' as Engine, device:'cpu', source:'', target:'en',
   translator:'' as TranslationMode|'',autoOnlineTarget:true, myMemoryEmail:'', translationSpeed:'balanced' as keyof typeof translationSpeeds,
   autoOptimize:true, optimization:{...defaultOptimization},
   output:'burn' as Output, softFormat:'mp4', fileFormat:'srt',
@@ -57,6 +58,7 @@ function preferences() {
     }
     if(!engines.includes(saved.engine)) delete saved.engine
     if(!Object.hasOwn(translationModes,saved.translator)) delete saved.translator
+    if(saved.theme!=='light' && saved.theme!=='dark') delete saved.theme
     if(typeof saved.myMemoryEmail!=='string') delete saved.myMemoryEmail
     if(!Object.hasOwn(translationSpeeds,saved.translationSpeed)) delete saved.translationSpeed
     if(saved.optimization && !Object.hasOwn(correctionSpeeds,saved.optimization.speed)) delete saved.optimization.speed
@@ -67,6 +69,8 @@ function preferences() {
 }
 export const prefs = reactive(preferences())
 watch(prefs, value => localStorage.setItem('caption-preferences', JSON.stringify(value)))
+function applyTheme(theme:Theme) { document.documentElement.dataset.theme=theme }
+watch(()=>prefs.theme, applyTheme, {immediate:true})
 export const steps = ['import','recognize','style','export'] as const
 export type Panel = typeof steps[number] | 'batch'
 export type Modal = ''|'settings'|'tasks'|'qc'|'history'|'tools'|'edit'|'pending'|'import'|'optimize'

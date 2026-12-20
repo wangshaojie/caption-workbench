@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted, watch } from 'vue'
-import { AudioLines, Boxes, Captions, FileVideo, Languages, ListChecks, LoaderCircle, SpellCheck, ChevronDown } from 'lucide-vue-next'
+import { AudioLines, Boxes, Captions, FileVideo, Languages, ListChecks, LoaderCircle, Palette, SpellCheck, ChevronDown } from 'lucide-vue-next'
 import OptimizationFields from './OptimizationFields.vue'
 import { bridge, type Engine, type StorageChange } from './bridge'
 import { w, prefs, languages, locked, models, available, modelSize, modelKey, selectDefault, refreshModels, report, run, showModal, notify, download, termMap } from './workbench'
@@ -28,6 +28,7 @@ const sections=[
   {id:'translation',name:'翻译服务',icon:Languages},
   {id:'style',name:'字幕样式',icon:Captions},
   {id:'export',name:'导出设置',icon:FileVideo},
+  {id:'appearance',name:'外观',icon:Palette},
   {id:'cache',name:'存储与缓存',icon:HardDrive},
 ] as const
 const content=ref<HTMLElement>()
@@ -208,6 +209,22 @@ async function saveSettings() {
           </select></label>
           <p>导出时仍可更改。只有音频或字幕的工程将默认导出字幕文件。</p>
         </template>
+        <template v-if="w.settingsPage==='appearance'">
+          <h2>外观</h2>
+          <p>选择界面主题，保存设置后生效。</p>
+          <div class="theme-options" role="radiogroup" aria-label="界面主题">
+            <label class="theme-option" :class="{chosen:options.theme==='dark'}">
+              <input type="radio" name="theme" value="dark" v-model="options.theme">
+              <span class="theme-preview dark" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="theme-text"><b>暗金</b><small>深色背景，金色强调（默认）</small></span>
+            </label>
+            <label class="theme-option" :class="{chosen:options.theme==='light'}">
+              <input type="radio" name="theme" value="light" v-model="options.theme">
+              <span class="theme-preview light" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="theme-text"><b>暖白浅色</b><small>暖白背景，青绿强调</small></span>
+            </label>
+          </div>
+        </template>
       </fieldset>
     </section>
     <div class="actions">
@@ -263,6 +280,24 @@ nav .spin{margin-left:auto;width:1em}
 .settings-page :deep(.styles .segments){margin:0}
 .settings-page :deep(.styles .presets){margin-block:.15em}
 .tasks{margin-top:1.5em}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.theme-option{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--well);cursor:pointer;white-space:normal;text-align:left;justify-content:flex-start}
+.theme-option:hover{border-color:var(--accent)}
+.theme-option.chosen{border-color:var(--accent);background:var(--tint-soft)}
+.theme-option input{flex:none;margin:0}
+.theme-preview{width:58px;height:44px;flex:none;border-radius:7px;border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.theme-preview i{display:block;height:6px;border-radius:3px;flex:none}
+.theme-preview.dark{background:#14161b;border-color:#2a2d35}
+.theme-preview.dark i:nth-child(1){background:#ffc35e;width:55%}
+.theme-preview.dark i:nth-child(2){background:#e8e2d7;width:85%}
+.theme-preview.dark i:nth-child(3){background:#2a2d35;width:70%}
+.theme-preview.light{background:#fbf9f4;border-color:#d8d1c4}
+.theme-preview.light i:nth-child(1){background:#2b7a78;width:55%}
+.theme-preview.light i:nth-child(2){background:#34423f;width:85%}
+.theme-preview.light i:nth-child(3){background:#d8d1c4;width:70%}
+.theme-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.theme-text b{font-weight:600;color:var(--ink)}
+.theme-text small{margin:0;font-size:12px}
 .actions{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;gap:.8em;padding:12px 26px}
 .actions button{min-width:6em;min-height:36px}
 .actions p,.progress{margin-right:auto}

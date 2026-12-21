@@ -146,7 +146,7 @@ class CorrectionSpeedTests(TestCase):
             calls.append(payload)
             return '{"items":[{"id":"other","text":"bad"}]}'
 
-        with self.assertRaises(InvalidSubtitleReply):
+        with self.assertRaisesRegex(LanguageError, "第 1 条"):
             suggest(cues(1), provider=service(invalid))
         self.assertEqual(len(calls), 2)
         calls.clear()
@@ -158,6 +158,30 @@ class CorrectionSpeedTests(TestCase):
         with self.assertRaisesRegex(LanguageError, "余额不足"):
             suggest(cues(100), provider=service(fatal))
         self.assertLessEqual(len(calls), 6)
+
+    def test_one_unusable_reply_keeps_original_and_continues_other_cues(self):
+        calls = []
+
+        def respond(chat, payload):
+            ids = [item["id"] for item in payload["items"]]
+            calls.append(ids)
+            return json.dumps({"items": [
+                {"id": item["id"], "text": "" if item["id"] == "0" else item["source"] + "。"}
+                for item in payload["items"]
+            ]})
+
+        original = cues(12)
+        partial = []
+        edits = suggest(original, provider=service(respond, "custom"), speed="stable",
+                        on_partial=partial.append)
+        self.assertEqual([e["id"] for e in edits], [str(i) for i in range(1, 12)])
+        self.assertEqual(len(partial), 1)
+        self.assertEqual((partial[0]["completed"], partial[0]["total"]), (11, 12))
+        self.assertIn("第 1 条", partial[0]["reason"])
+        self.assertIn("无效字幕文本", partial[0]["reason"])
+        # One 6-cue batch, one 3-cue batch, one single attempt and one single retry.
+        self.assertEqual(sum(1 for ids in calls if "0" in ids), 4)
+        self.assertEqual(original, cues(12))
 
     def test_all_speeds_use_shared_context_and_bounded_parallelism_for_custom_models(self):
         for speed, workers, size in [("stable", 1, 6), ("balanced", 6, 10), ("fast", 8, 15)]:

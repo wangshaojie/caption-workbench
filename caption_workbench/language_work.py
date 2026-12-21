@@ -409,7 +409,8 @@ _SYSTEM = (
     "Reply with exactly one JSON object: {\"items\":[{\"id\":\"unchanged-id\",\"text\":\"result\"}]}. "
     "Escape double quotes, backslashes and line breaks inside JSON strings. "
     "Return each requested ID exactly once, no other IDs or properties. Do not merge, omit, or "
-    "split cues or invent facts. Never output times, HTML, markdown, or explanations."
+    "split cues or invent facts. Never output times, HTML, markdown, or explanations. "
+    "Every returned text must be non-empty."
 )
 _MODE_RULES = {
     "translate": "Translate faithfully and naturally into target_language. Use the required target "
@@ -421,7 +422,8 @@ _MODE_RULES = {
                "without adding a period to every fragment. For Mandarin use Simplified Chinese and Chinese "
                "punctuation. Preserve speaker voice, negation, facts, numbers, units, names, intentional "
                "repetition and code. Do not translate, summarize, invent words or move words between cues. "
-               "Leave ambiguous wording unchanged.",
+               "Leave ambiguous wording unchanged. If removing a filler or stutter would leave a cue "
+               "with no text, keep that cue's original text unchanged.",
     "dub": "Write natural spoken lines in target_language. Prefer the provided faithful translation if any "
            "as a reference; do not lose facts or make up details. Take available_ms as a rough reading-duration "
            "target. Use the required wording in terminology for every listed term.",
@@ -693,7 +695,16 @@ def run_language(
                 answer = provider.complete(prompt, request, should_cancel=cancelled)
             except BatchRejected as isolated:
                 return {item["id"]: isolated}
-        results = _normalize_answer(answer, {item["id"] for item in items})
+        try:
+            results = _normalize_answer(answer, {item["id"] for item in items})
+        except InvalidSubtitleReply as error:
+            if adaptive and retry_single and len(items) == 1:
+                # A cue the model keeps emptying (for example a cue that is
+                # only a filler) or mangling must not stop the remaining cues.
+                # Keep its original text and report the line at the end.
+                reason = str(error).removesuffix("，未更新此批字幕")
+                return {items[0]["id"]: BatchRejected(reason)}
+            raise
         for item in items:
             if any(term.casefold() not in results[item["id"]].casefold() for term in item["terminology"].values()):
                 raise LanguageError("模型未保留要求的术语，未更新此批字幕")

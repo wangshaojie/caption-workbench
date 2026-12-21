@@ -65,11 +65,14 @@ watch([rowHeight,()=>visible.value.length],()=>{
         :style="virtual?{height:rowHeight+'px'}:undefined" :class="{selected:cue.id===w.selected,live:w.time>=cue.start_ms&&w.time<cue.end_ms}">
         <span>{{start+i+1}}</span>
         <button class="timing" title="定位字幕" @click="select(cue)">{{clock(cue.start_ms,true)}} – {{clock(cue.end_ms,true)}}</button>
-        <button class="text" :disabled="locked" @click="select(cue);showModal('edit')" :title="text.source">
-          <span>{{text.source}}<small v-if="text.translations[target]">{{text.translations[target]}}</small>
-            <small v-else-if="!text.source">仅含标点，已隐藏</small></span>
-          <Lock v-if="cue.locked"/><AlertCircle v-else-if="cue.review"/><Pencil v-else/>
-        </button>
+        <div class="cue-text">
+          <button class="text" :disabled="locked" @click="select(cue)" :title="text.source">
+            <span>{{text.source}}<small v-if="text.translations[target]">{{text.translations[target]}}</small>
+              <small v-else-if="!text.source">仅含标点，已隐藏</small></span>
+            <Lock v-if="cue.locked"/><AlertCircle v-else-if="cue.review"/>
+          </button>
+          <button v-if="!cue.locked" class="edit" title="编辑字幕" aria-label="编辑字幕" @click="select(cue);showModal('edit')"><Pencil/></button>
+        </div>
       </div>
       <div v-if="stop<visible.length" aria-hidden="true" :style="{height:(visible.length-stop)*rowHeight+'px'}"/>
       <p v-if="!visible.length">{{w.reviewFilter?'没有待复核的字幕':w.query?'没有匹配的字幕':'暂无已定时字幕，请到质检中校对。'}}</p>

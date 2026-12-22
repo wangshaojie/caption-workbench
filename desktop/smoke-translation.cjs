@@ -16,7 +16,8 @@ const catalog=require('../caption_workbench/translation-models.json');
  const out=join(temp,'双语.mp4'),srt=join(temp,'示例.srt');
  await fs.writeFile(srt,'1\n00:00:00,000 --> 00:00:02,000\nHello world\n','utf8');
  const errors=[];
- const app=await _electron.launch({executablePath:require('electron'),args:['--user-data-dir='+join(temp,'profile'),__dirname],
+ const app=await _electron.launch({executablePath:require('electron'),args:[
+    ...(process.env.CAPTION_HEADLESS==='1'?['--headless']:[]),'--user-data-dir='+join(temp,'profile'),__dirname],
     env:{...process.env,HF_HOME:join(temp,'cache'),HF_HUB_CACHE:join(temp,'cache','hub'),HF_HUB_OFFLINE:'1',
      CAPTION_LLM_API_KEY:'',CAPTION_LLM_BASE_URL:'',CAPTION_LLM_MODEL:''}});
  const p=await app.firstWindow();
@@ -137,6 +138,8 @@ const catalog=require('../caption_workbench/translation-models.json');
    await app.evaluate(({dialog},path)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:path})},join(temp,'仅译文.mkv'));
    await button('导出带字幕视频 · MKV').click();
    await button('制作下一个视频').click({timeout:35000});
+   await p.locator('main[data-step="import"]').waitFor();
+   await button('导入视频').click();
    await button('生成并翻译字幕').click();
    await p.locator('.cue .text small').first().waitFor({timeout:65000});
    await button('下一步，导出视频').click();

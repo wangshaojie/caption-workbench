@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "caption-workbench-starter"
-version = "0.3.17"
+version = "0.3.18"
 description = "Local-first subtitle project engine and CLI"
 readme = "README.md"
 requires-python = ">=3.10"

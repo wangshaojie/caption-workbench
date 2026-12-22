@@ -2,7 +2,7 @@
 import { watch,computed } from 'vue'
 import { CheckCircle2, FolderOpen, Download, LoaderCircle, ArrowLeft, Play, Plus, SlidersHorizontal } from 'lucide-vue-next'
 import { bridge } from './bridge'
-import { w, prefs, locked, target, format, languages, exportMissing, exportProblem, exportFile, importMedia, run, go, showModal, videoExport, cancelExport, clock } from './workbench'
+import { w, prefs, locked, target, format, languages, exportMissing, exportProblem, exportFile, startNextVideo, run, go, showModal, videoExport, cancelExport, clock } from './workbench'
 import PunctuationToggle from './PunctuationToggle.vue'
 const options=[
   {id:'burn',name:'压制字幕到视频',hint:'保留所选样式，字幕固定在 MP4 中。'},
@@ -73,8 +73,8 @@ watch(()=>[w.track,w.output,format.value,w.skipPending,prefs.stripPunctuation],(
     <button class="outline" :disabled="videoExport.stopping" @click="cancelExport">取消导出</button>
   </footer>
   <footer v-else-if="w.exported" class="next-video">
-    <p>沿用本次识别、翻译、字幕样式和导出设置</p>
-    <button class="primary wide" :disabled="locked" @click="importMedia({next:true})"><Plus/>制作下一个视频</button>
+    <p>返回首页，沿用识别、翻译、样式和导出设置</p>
+    <button class="primary wide" :disabled="locked" @click="startNextVideo"><Plus/>制作下一个视频</button>
   </footer>
   <footer v-else>
     <button :disabled="locked" class="link" @click="go('style')"><ArrowLeft/>返回校对与样式</button>

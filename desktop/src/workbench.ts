@@ -157,7 +157,7 @@ export async function refreshModels() {
 export const runtimeInfo=ref<RuntimeInfo>()
 export const runtimeNames={media:'FFmpeg 与 FFprobe',inference:'离线推理组件',asr:'faster-whisper 引擎'}
 export const runtimeTask=reactive({group:'' as RuntimeGroup|'',received:0,total:0,failed:'' as RuntimeGroup|''})
-export const waitingMedia=ref<{item:Selection;next:boolean}>()
+export const waitingMedia=ref<Selection>()
 export const runtimeFocus=ref<RuntimeGroup>()
 export const componentMirror=ref<Mirror>((localStorage.getItem('component-mirror')||'auto') as Mirror)
 export const modelSource=ref<ModelSource>((localStorage.getItem('model-source')||'auto') as ModelSource)
@@ -203,9 +203,9 @@ export async function installComponent(group:RuntimeGroup,manual=false) {
     throw error
   } finally {runtimeTask.group=''}
   if(group==='media' && waitingMedia.value) {
-    const {item,next}=waitingMedia.value
+    const item=waitingMedia.value
     w.modal=''
-    await finishImport(item,next)
+    await finishImport(item)
   }
   return true
 }
@@ -488,6 +488,15 @@ export function openProject(type:'project'|'subtitles'|'script',recent?:string) 
     else if(!w.state?.pending.length) notify(type==='project'?'工程已打开':'工程已导入')
   })
 }
+export function startNextVideo() {
+  if(locked.value || !w.exported) return
+  trackAfterTranslation=!missing.value && format.value!=='json'?w.track:'bilingual'
+  reset()
+  w.media=w.script=null
+  w.hasVideo=false
+  w.time=w.duration=w.audioTrack=w.audioTracks=0
+  go('import')
+}
 export function dropMedia(e:DragEvent) {
   if(locked.value) return
   const files=e.dataTransfer?.files
@@ -495,27 +504,27 @@ export function dropMedia(e:DragEvent) {
   if(files.length>1) return void dropBatch(e)
   void importMedia({file:files[0]})
 }
-export function importMedia({file,next=false}:{file?:File;next?:boolean}={}) {
-  if(locked.value || (next && !w.exported)) return
+export function importMedia({file}:{file?:File}={}) {
+  if(locked.value) return
   return run(async()=>{
     const f=file?await bridge.drop(file):await bridge.choose('media')
     if(!f) return
     const info=runtimeInfo.value||await refreshRuntime()
     if(info.groups.media.source==='missing') {
-      waitingMedia.value={item:f,next}
+      waitingMedia.value=f
       showRuntime('media')
       return
     }
-    await finishImport(f,next)
+    await finishImport(f)
   },'正在读取媒体')
 }
-async function finishImport(f:Selection,next:boolean) {
+async function finishImport(f:Selection) {
     const info=await cmd<{duration_ms:number;has_audio:boolean;has_video:boolean;streams:{codec_type:string}[]}>('probe',{media:f.token})
     if(!info.has_video&&!info.has_audio) throw Error('文件中没有可用的音频或视频轨道')
-    if(!next && w.media && w.state && !confirm('更换媒体将关闭当前字幕工程。已保存的工程仍可重新打开。继续吗？')) return
+    if(w.media && w.state && !confirm('更换媒体将关闭当前字幕工程。已保存的工程仍可重新打开。继续吗？')) return
     const tracks=info.streams.filter(s=>s.codec_type==='audio').length
     let audioTrack=0
-    if(!next && !w.media && w.state?.media) {
+    if(!w.media && w.state?.media) {
       const link=await cmd<{matches:boolean;audio_track:number}>('media-link',{media:f.token})
       if(link.audio_track<tracks) audioTrack=link.audio_track
       if(!link.matches) {
@@ -524,9 +533,15 @@ async function finishImport(f:Selection,next:boolean) {
         await refresh()
       }
     }
-    // Keep the completed project intact until the replacement has passed the probe.
-    trackAfterTranslation=next && !missing.value && format.value!=='json'?w.track:'bilingual'
-    if(next || w.media) {
+    // An empty home page already holds the initial or carried-over settings.
+    if(w.media || w.state) {
+      trackAfterTranslation='bilingual'
+      selectDefault()
+      w.output=prefs.output
+      w.fileFormat=prefs.fileFormat
+      w.softFormat=prefs.softFormat
+    }
+    if(w.media) {
       reset()
       w.script=null
     }
@@ -536,12 +551,6 @@ async function finishImport(f:Selection,next:boolean) {
     w.hasVideo=info.has_video
     w.audioTrack=audioTrack
     w.audioTracks=tracks
-    if(!next) {
-      selectDefault()
-      w.output=prefs.output
-      w.fileFormat=prefs.fileFormat
-      w.softFormat=prefs.softFormat
-    }
     if(!w.hasVideo) w.output='file'
     w.exported=null
     if(w.state) {

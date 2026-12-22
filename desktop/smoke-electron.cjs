@@ -63,6 +63,8 @@ async function test() {
     page.setDefaultTimeout(10000);
     page.on('pageerror',e=>console.error(e.message));
     await button('设置').click();
+    const version=await application.evaluate(({app})=>app.getVersion());
+    await page.getByRole('dialog').getByText('v'+version,{exact:true}).waitFor();
     await button('运行环境').click();
     await page.getByText('FFmpeg 与 FFprobe',{exact:true}).waitFor();
     const refresh=await button('刷新').evaluate(async el=>{
@@ -77,8 +79,8 @@ async function test() {
     assert.deepEqual(refresh,{label:'刷新中',spinning:true,disabled:true,sameWidth:true,sideMessage:false});
     await button('刷新').waitFor();
     await button('翻译服务').click();
-    assert.equal(await button('在线翻译').getAttribute('aria-pressed'),'true');
-    await button('离线翻译').click();
+    assert.equal(await button('在线翻译（试用）').getAttribute('aria-pressed'),'true');
+    await button('离线翻译（中英）').click();
     await page.getByText('中英离线翻译包',{exact:true}).waitFor();
     await button('自定义大模型').click();
     let model=page.getByRole('combobox',{name:'语言模型',exact:true});
@@ -271,6 +273,7 @@ async function test() {
     await page.getByRole('button',{name:/河岸的灯一盏盏亮了/}).click();
     const time=await page.locator('video').evaluate(v=>v.currentTime);
     assert.equal(time,3);
+    await page.locator('.cue.selected .edit').click();
     await page.getByRole('textbox',{name:'字幕文本'}).fill('嗯，燈慢慢亮了');
     await page.getByRole('button',{name:'保存',exact:true}).click();
     await page.getByText('已保存字幕改动',{exact:true}).waitFor();
@@ -345,7 +348,7 @@ async function test() {
       }
       await button('管理模型').click();
       await page.getByRole('navigation',{name:'设置分类'}).waitFor();
-      assert.equal(await page.getByRole('navigation',{name:'设置分类'}).getByRole('button').count(),8);
+      assert.equal(await page.getByRole('navigation',{name:'设置分类'}).getByRole('button').count(),9);
       await button('运行环境').click();
       await page.getByText('FFmpeg 与 FFprobe',{exact:true}).waitFor();
       await page.getByText('faster-whisper 引擎',{exact:true}).waitFor();
@@ -413,6 +416,7 @@ async function test() {
       await button('重试翻译').click();
       await alert.filter({hasText:/无法连接语言服务/}).waitFor();
       await page.reload();
+      await button('最近工程').click();
       await page.locator('.recent-list button').first().click();
       await page.getByText('上次处理未完成').waitFor();
       await button('导入视频').click();
@@ -426,6 +430,15 @@ async function test() {
       assert.equal(correctionRequests,1,'retrying translation must not repeat optimization');
       assert.equal(databases().length,1);
       await checkStep(3);
+      if(!bundled) {
+        // Reloading clears local file tokens. Select the custom model again before testing reuse.
+        await step(2).click();
+        await button('高级设置').click();
+        await button('本地模型目录').click();
+        await button('移除本地模型').waitFor();
+        await step(3).click();
+        await checkStep(3);
+      }
       const show=spawnSync(process.env.CAPTION_PYTHON || 'python3',['-m','caption_workbench','show',asrDb],
         {cwd:resolve(__dirname,'..'),encoding:'utf8'});
       assert.equal(show.status,0,show.stderr);
@@ -437,7 +450,7 @@ async function test() {
       assert.ok(!await strip.isChecked());
       await strip.check();
       const editTrack=async (name,text)=>{
-        await page.locator('.cue .text').first().click();
+        await page.locator('.cue .edit').first().click();
         await button(name).click();
         await page.getByRole('textbox',{name:'字幕文本'}).fill(text);
         await button('保存').click();
@@ -452,7 +465,7 @@ async function test() {
       assert.equal(await targetLine.innerText(),'本地，翻译测试！');
       assert.match(await sourceLine.innerText(),/!/);
       await strip.check();
-      await page.locator('.cue .text').first().click();
+      await page.locator('.cue .edit').first().click();
       await button('配音稿 · zh').click();
       assert.equal(await page.getByRole('textbox',{name:'字幕文本'}).inputValue(),'配音内容。');
       await button('关闭').click();
@@ -550,7 +563,9 @@ async function test() {
       copyFileSync(resolve(__dirname,'../examples/demo-en.mp4'),second);
       await application.evaluate(({dialog,shell},files)=>{
         dialog.showSaveDialog=async()=>{throw Error('Generation must not open a save dialog')};
+        globalThis.mediaPickerCalls=0;
         dialog.showOpenDialog=async()=>{
+          globalThis.mediaPickerCalls++;
           const path=files.shift();
           return path?{canceled:false,filePaths:[path]}:{canceled:true,filePaths:[]};
         };
@@ -565,17 +580,23 @@ async function test() {
       await page.locator('.next-video button:enabled').waitFor();
       assert.deepEqual(await application.evaluate(()=>globalThis.opened),[['play',soft],['reveal',soft]]);
       if(process.env.CAPTION_COMPLETE_SCREENSHOT) await page.screenshot({path:process.env.CAPTION_COMPLETE_SCREENSHOT});
-      const nextVideo=button('制作下一个视频');
-      await nextVideo.click();
-      await page.locator('.next-video button:enabled').waitFor();
+      await button('制作下一个视频').click();
+      await checkStep(1);
+      assert.equal(await application.evaluate(()=>globalThis.mediaPickerCalls),0);
+      for(const n of [2,3,4]) assert.ok(await step(n).isDisabled());
+      await button('最近工程').waitFor();
+      assert.equal(await page.locator('.recent-list button').count(),1);
+      await button('最近工程').click();
+      assert.ok(await button('导入视频').isVisible());
+      await button('导入视频').click();
+      await page.locator('.import-page .primary:enabled').waitFor();
+      await checkStep(1);
       assert.equal(await alert.count(),0);
-      assert.ok(await page.getByText('已导出 软字幕.mp4',{exact:true}).isVisible());
-      await nextVideo.click();
+      await button('导入视频').click();
       await alert.waitFor();
-      assert.ok(await page.getByText('已导出 软字幕.mp4',{exact:true}).isVisible());
-      assert.equal(await targetLine.innerText(),'本地 翻译测试');
+      await checkStep(1);
       assert.equal(databases().length,1);
-      await nextVideo.click();
+      await button('导入视频').click();
       await checkStep(2);
       assert.equal(await page.locator('.filename').innerText(),'第二段.mp4');
       assert.equal(await page.locator('.caption').count(),0);

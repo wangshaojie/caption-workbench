@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted, watch } from 'vue'
+import { version as appVersion } from '../package.json'
 import { AudioLines, Boxes, Captions, FileVideo, Languages, ListChecks, LoaderCircle, Palette, SpellCheck, ChevronDown } from 'lucide-vue-next'
 import OptimizationFields from './OptimizationFields.vue'
 import { bridge, type Engine, type StorageChange } from './bridge'
@@ -96,7 +97,7 @@ async function saveSettings() {
   }
   const changeModel=prefs.engine!==options.engine||prefs.defaultModel!==options.defaultModel||prefs.cppModel!==options.cppModel
   const previousTarget=target.value
-  if(prefs.output!==options.output && w.hasVideo) w.output=options.output
+  if(prefs.output!==options.output && (w.hasVideo || (!w.media && !w.state))) w.output=options.output
   if(prefs.fileFormat!==options.fileFormat) w.fileFormat=options.fileFormat
   if(prefs.softFormat!==options.softFormat) w.softFormat=options.softFormat
   if(prefs.target!==options.target || prefs.stripPunctuation!==options.stripPunctuation || prefs.bilingualOrder!==options.bilingualOrder || JSON.stringify([prefs.style,prefs.translationStyle])!==
@@ -227,6 +228,7 @@ async function saveSettings() {
         </template>
       </fieldset>
     </section>
+    <p class="app-version">当前版本 <span>v{{ appVersion }}</span></p>
     <div class="actions">
       <template v-if="runtimeTask.group">
         <div class="progress" role="status">
@@ -255,7 +257,10 @@ async function saveSettings() {
 :global(dialog.preferences){width:min(830px,94vw)}
 :global(dialog.preferences .dialog-content){padding:0;display:flex;overflow:hidden}
 .settings-layout{width:100%;height:min(594px,80vh);display:grid;grid-template-columns:174px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-nav{background:var(--well);border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto;grid-row:1/-1}
+nav,.app-version{background:var(--well);border-right:1px solid var(--line)}
+nav{padding:16px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.app-version{display:flex;align-items:center;justify-content:center;gap:.6em;border-top:1px solid var(--line)}
+.app-version span{font-family:var(--mono);color:var(--text);user-select:all}
 nav button{min-height:40px;width:100%;padding:8px 14px;color:var(--text);gap:.8em;justify-content:flex-start}
 nav button svg{color:var(--muted)}
 nav button[aria-current]{background:var(--hover);color:var(--ink)}

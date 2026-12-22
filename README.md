@@ -10,12 +10,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe"><img src="docs/desktop/download-setup.svg" width="196" alt="下载 Windows x64 安装版 EXE（139 MB）"></a>
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-Setup-x64.exe"><img src="docs/desktop/download-setup.svg" width="196" alt="下载 Windows x64 安装版 EXE（139 MB）"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
 </p>
 
 <p align="center">
-  Windows x64 · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.17">v0.3.17</a> · <a href="#下载与安装">安装</a> · <a href="#文件校验">校验</a>
+  Windows x64 · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.18">v0.3.18</a> · <a href="#下载与安装">安装</a> · <a href="#文件校验">校验</a>
 </p>
 
 <p align="center">
@@ -105,7 +105,7 @@
 | 单独保存带样式的字幕 | **仅导出字幕文件**，选择「ASS · 保留样式」 | ASS |
 | 保存所有字幕轨道 | **仅导出字幕文件**，选择「JSON · 全部轨道」 | JSON |
 
-除 JSON 外，可在「字幕内容」中选择原文、译文或双语。只导入音频时，点「下一步，导出字幕」保存独立字幕文件。导出会保留源文件和工程。完成后点「制作下一个视频」，可以沿用本次设置。
+除 JSON 外，可在「字幕内容」中选择原文、译文或双语。只导入音频时，点「下一步，导出字幕」保存独立字幕文件。导出会保留源文件和工程。完成后点「制作下一个视频」直接返回首页，拖入新视频即可沿用本次设置。
 
 ## 批量添加字幕
 
@@ -179,11 +179,11 @@
 
 ## 文件校验
 
-v0.3.17 未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip.sha256) 校验文件。在下载目录打开 PowerShell，运行与下载文件对应的那一行。
+v0.3.18 未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-win-x64.zip.sha256) 校验文件。在下载目录打开 PowerShell，运行与下载文件对应的那一行。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.17-Setup-x64.exe').Hash
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.17-win-x64.zip').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.18-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.18-win-x64.zip').Hash
 ```
 
 将输出和校验文件开头的 64 位字符逐位比对，大小写可忽略。若不一致，请重新下载。

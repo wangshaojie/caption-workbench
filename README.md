@@ -1,12 +1,20 @@
+<h1 align="center">
+  <img src="desktop/public/icons/icon_256x256.png" width="40" height="40" align="absmiddle" alt="">
+  字幕工作台 <sub>Caption&nbsp;Workbench</sub>
+</h1>
+
 <p align="center">
-  <img src="desktop/public/icons/icon_256x256.png" width="64" height="64" alt="字幕工作台图标">
+  开源的 Windows 字幕工具。为视频和录音生成字幕，也能直接编辑已有的字幕文件。
 </p>
 
-<h1 align="center">字幕工作台 <sub>Caption&nbsp;Workbench</sub></h1>
+<p align="center">
+  <a href="#快速上手">快速上手</a> · <a href="#翻译方式"><strong>三种翻译方式怎么选</strong></a> · <a href="#常见问题">常见问题</a>
+</p>
+
+## 下载与安装
 
 <p align="center">
-  <strong>自动生成字幕，逐句校对，导出双语视频</strong><br>
-  本地识别，无需注册或 API 密钥。
+  <strong>Windows x64</strong> · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.18">v0.3.18</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="#文件校验">文件校验</a>
 </p>
 
 <p align="center">
@@ -14,47 +22,44 @@
   <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
 </p>
 
-<p align="center">
-  Windows x64 · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.18">v0.3.18</a> · <a href="#下载与安装">安装</a> · <a href="#文件校验">校验</a>
-</p>
+- **安装版 · 139 MB（推荐）**　双击安装包，按提示安装，以后从快捷方式打开。
+- **绿色版 · 174 MB**　无需安装。将压缩包**完整解压**，双击文件夹里的 `Caption Workbench.exe`。请保留同一文件夹里的其他文件。
 
-<p align="center">
-  <a href="#快速上手">快速上手</a> · <a href="#翻译方式">双语字幕</a> · <a href="#批量添加字幕">批量处理</a> · <a href="#常见问题">FAQ</a>
-</p>
+打开「设置」，左下角就能看到当前版本号，可与 [GitHub 最新版](https://github.com/wangshaojie/caption-workbench/releases/latest) 对照。
+
+> [!TIP]
+> **只想[修改已有字幕](#已有字幕)？** 打开软件就能开始，无需另外下载。<br>
+> **第一次自动生成字幕**时，按提示下载约 **659 MB** 的文件，之后就能离线使用。想节省流量，可以先在「设置 → 识别模型」里选择更小的 Tiny 模型并设为默认。
+
+## 项目特点
+
+- **[本地识别](#快速上手)**　支持 14 种语言。无需注册，完成首次下载后就能离线生成字幕。
+- **[逐句校对](#字幕有错怎么办)**　点字幕回看原片，边听边改。出错的片段可以单独重新识别。
+- **[双语字幕](#翻译方式)**　支持本地机翻、在线翻译和大模型 API 翻译。原文和译文可分别设置样式。
+- **[批量处理](#批量添加字幕)**　多个视频共用一套设置，各自保存工程。失败的任务可单独重试。
+- **[多种导出](#导出格式)**　把字幕压进画面、添加可开关的字幕轨，或单独保存字幕文件。
 
 ![校对与样式页。左侧预览中英文双语字幕，下方逐句定位和编辑，右侧选择样式预设与上下顺序。](docs/desktop/workbench.png)
 
 <p align="center">
-  <a href="docs/desktop/lake-bilingual.mp4"><strong>16 秒双语成片</strong></a> · <a href="docs/desktop/README.md">图文教程</a> · <a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <a href="docs/desktop/lake-bilingual.mp4"><strong>16 秒双语成片</strong></a> · <a href="#做出和示例一样的双语字幕">同款字幕样式</a> · <a href="docs/desktop/README.md">图文教程</a>
   <br><sub>示例字幕为手写，黄色是中文译文，白色是英文原文。</sub>
 </p>
 
-## 下载与安装
-
-| 版本 | 如何启动 |
-| --- | --- |
-| **安装版** · 139 MB | 双击 EXE，按提示选择安装目录。安装后可从快捷方式打开。 |
-| **绿色版** · 174 MB | 把 ZIP **完整解压**到可写目录，保留 `portable.flag`，双击 `Caption Workbench.exe`。 |
-
-两版都内置 Python 3.12 和 Visual C++ 运行库，首次打开不会自动下载模型。也可以从 [GitHub 最新发布页](https://github.com/wangshaojie/caption-workbench/releases/latest) 下载安装包和校验文件。
-
 ## 快速上手
 
-[已有 SRT / VTT](#已有字幕) · [双语字幕](#翻译方式) · [导出格式](#导出格式)
+[已有字幕](#已有字幕) · [三种翻译方式](#翻译方式) · [制作双语字幕](#做出和示例一样的双语字幕) · [导出格式](#导出格式)
 
 ### 给视频加上原文字幕
 
 1. **[导入视频](docs/desktop/import.png)**<br>
-   把视频或音频拖到首页，或按 <kbd>Ctrl</kbd> + <kbd>I</kbd>。首次点「安装并导入」，装好 FFmpeg 和 FFprobe 后会自动打开文件。
+   把视频或音频拖到首页，或按 <kbd>Ctrl</kbd> + <kbd>I</kbd>。首次使用时点「安装并导入」，安装完成后会自动打开文件。
 2. **[生成字幕](docs/desktop/generate.png)**<br>
    视频语言选「自动检测」。首次点「安装引擎和 Small 模型」，看到「可离线识别」后点「生成字幕」。
 3. **[校对与样式](#字幕有错怎么办)**<br>
    点文字定位画面，点右侧的**铅笔**修改文字和时间。试听后点「保存」，再到「原文样式」调整字体和颜色。
 4. **[导出视频](#导出格式)**<br>
    点「下一步，导出视频」，选「压制字幕到视频」和「原文」，再点「导出带字幕视频 · MP4」。
-
-> [!TIP]
-> 首次按默认设置需另下载约 **659 MB**，包括媒体工具（91 MB）、识别引擎（82 MB）和 Small 模型（486 MB）。想少下载一些，可先在「设置 → 识别模型」下载 Tiny（约 78 MB）并设为默认。安装完成后可断网识别、校对和导出。
 
 ### 已有字幕
 
@@ -64,11 +69,23 @@
 
 ## 翻译方式
 
-在「设置 → 翻译服务」选择翻译方式和目标语言，点「保存设置」。
+| 翻&nbsp;译&nbsp;方&nbsp;式 | 什么时候选 |
+| --- | --- |
+| **本地机翻** | **适合离线使用或批量处理。** 翻译在电脑上完成，不限字数，目前仅支持中英互译。 |
+| **在线翻译** | **适合临时试译短片。** 无需注册，每天限 5,000 字符，填写有效邮箱后可提高到 50,000 字符。 |
+| **接入 API** | **重视译文质量时推荐。** 大模型能结合前后文翻译，统一人名和术语。效果因模型而异，可能收费。 |
 
-- **中英互译**　选[离线翻译（中英）](docs/desktop/offline-translation.png)，按方向下载翻译包。未装 faster-whisper 时，先到「运行环境」安装离线推理组件。
-- **统一人名和术语**　选[自定义大模型](docs/desktop/llm-presets.png)，填地址、密钥和模型名，点「测试连接」。翻译时可参考上下文和术语表，也能生成口语配音稿。AI 校正和翻译可能分别计费。
-- **临时试译短片**　选「在线翻译（试用）」。MyMemory 免密钥，每天 5,000 字符，填联系邮箱后为 50,000 字符，额度按 IP 共享。
+### 在软件里怎么设置
+
+打开「设置 → 翻译服务」，按下方说明选一种方式，再选好目标语言，点「保存设置」。
+
+1. **本地机翻**　选[离线翻译（中英）](docs/desktop/offline-translation.png)，按提示安装翻译包。比如把英文视频译成中文，就选「英语 → 中文」。
+2. **在线翻译**　选[在线翻译（试用）](docs/desktop/test-translation.png)。邮箱可以留空，用完 [MyMemory 每日额度](https://mymemory.translated.net/doc/usagelimits.php)后，已完成的译文会保留。
+3. **接入大模型 API**　选[自定义大模型](docs/desktop/llm-presets.png)，选择[服务商](docs/language.md#大模型服务商预设)，填入该平台提供的 API 密钥，确认模型后点「测试连接」。
+
+> [!IMPORTANT]
+> **不想把字幕发到网上？** 在「文本优化」里选「本地整理」，在「翻译服务」里选「离线翻译（中英）」。只改翻译方式不会关闭 AI 校正。<br>
+> 在线翻译会把字幕和选填的邮箱发给 MyMemory。AI 校正和大模型翻译会把字幕、前后文和相关术语发给所选服务，可能分别收费。音视频文件留在本机。
 
 ### 做出和示例一样的双语字幕
 
@@ -76,9 +93,6 @@
 - **从英文字幕开始**　在第 3 步点「更多」，目标语言选中文，点「翻译全部」。想先看效果，可以点「翻译选中句」。
 
 在「校对与样式」中，原文选「经典白字」，译文选「亮黄强调」。两行位置都选「底部」，上下顺序选「译文在上」。最后把导出页的**字幕内容设为「双语」**，选压制 MP4 或导出 ASS 即可保留两套样式。
-
-> [!IMPORTANT]
-> **私密素材请选「本地整理」，并关闭翻译或选离线翻译。** 音视频留在本机。AI 校正和大模型翻译会发送字幕、前后文、主题和术语，离线翻译不会自动关闭 AI 校正。在线翻译会把待译文字和选填的联系邮箱发给 MyMemory。
 
 ## 字幕有错怎么办
 
@@ -128,6 +142,8 @@
 </details>
 
 ## 常见问题
+
+如果这里没有你遇到的问题，可以到 [GitHub Issues](https://github.com/wangshaojie/caption-workbench/issues) 反馈。
 
 <details>
 <summary><strong>模型下载慢，能换下载源或手动安装吗？</strong></summary>

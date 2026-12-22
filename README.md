@@ -1,118 +1,202 @@
-<p align="center"><img src="desktop/public/icons/icon_256x256.png" width="96" height="96" alt="字幕工作台图标"></p>
+<p align="center">
+  <img src="desktop/public/icons/icon_256x256.png" width="64" height="64" alt="字幕工作台图标">
+</p>
 
-<h1 align="center">字幕工作台 · Caption Workbench</h1>
+<h1 align="center">字幕工作台 <sub>Caption&nbsp;Workbench</sub></h1>
 
 <p align="center">
-  <strong>给视频添加字幕的 Windows 桌面工具</strong><br>
-  自动识别视频里说的话生成字幕，校对、翻译后导出带字幕的 MP4，或 SRT、VTT 等字幕文件。
+  <strong>自动生成字幕，逐句校对，导出双语视频</strong><br>
+  本地识别，无需注册或 API 密钥。
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.17"><img alt="版本 v0.3.17" src="https://img.shields.io/badge/version-v0.3.17-2b7a78?style=flat-square"></a>
-  <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-555555?style=flat-square">
-  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-555555?style=flat-square">
-  <img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-2b7a78?style=flat-square">
-  <img alt="本地优先" src="https://img.shields.io/badge/local--first-离线可用-2b7a78?style=flat-square">
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe"><img src="docs/desktop/download-setup.svg" width="196" alt="下载 Windows x64 安装版 EXE（139 MB）"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe"><strong>⬇ Windows x64 安装版（139 MB）</strong></a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip"><strong>⬇ 解压绿色版（174 MB）</strong></a>
+  Windows x64 · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.17">v0.3.17</a> · <a href="#下载与安装">安装</a> · <a href="#文件校验">校验</a>
 </p>
 
 <p align="center">
-  <a href="#功能">功能</a>　　<a href="#快速上手">快速上手</a>　　<a href="#翻译方式">翻译方式</a>　　<a href="#常见问题">常见问题</a>　　<a href="docs/desktop/README.md">图文教程</a>　　<a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.17">版本说明</a>　　<a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <a href="#快速上手">快速上手</a> · <a href="#翻译方式">双语字幕</a> · <a href="#批量添加字幕">批量处理</a> · <a href="#常见问题">FAQ</a>
 </p>
 
-> [!NOTE]
-> 无需注册或填写 API 密钥即可完成本地识别、校对和导出原文字幕。音视频始终留在本机；只有主动使用在线翻译或自定义大模型时，才会发送待处理的文字。
+![校对与样式页。左侧预览中英文双语字幕，下方逐句定位和编辑，右侧选择样式预设与上下顺序。](docs/desktop/workbench.png)
 
-[![在「校对与样式」页试听并编辑双语字幕，右侧单独调整黄色译文的字号和位置](docs/desktop/workbench.png)](docs/desktop/README.md)
-
-<p align="center">上图为「校对与样式」页：白色为原文、黄色为译文，右侧可分别调整两套字幕样式。<a href="docs/desktop/lake-bilingual.mp4">查看 16 秒双语成片</a></p>
-
-## 功能
-
-- **语音识别**：在本机运行 faster-whisper（默认）或 whisper.cpp，支持中文、英语、日语等 14 种语言，提供 Tiny 到 Large-v3 模型；识别中显示进度与剩余时间，音视频不上传。
-- **字幕校对**：逐句修改文字和起止时间、试听片段；支持搜索、锁定和过滤，每句都有修改记录，可在「历史」中恢复。可用本地整理修正错词和口语，或接入自定义大模型做 AI 校正。
-- **双语翻译**：原文和译文可同时显示；修改原文后，对应译文会标记「待复核」，可逐句修改或一键重译。
-- **字幕样式**：内置 8 种样式预设，原文和译文可分别设置字体、字号、颜色、描边、位置和边距，并可切换原文与译文的上下顺序；支持去除标点与原文转简体。
-- **界面主题**：暗金与暖白浅色两套主题，可在「设置 → 外观」随时切换。
-- **导出成片**：压制字幕到 MP4、嵌入可切换字幕轨（MP4 / MKV），或仅导出 SRT / VTT / ASS / JSON（原文、译文或双语），不改动源视频。
-- **批量添加字幕**：一次拖入多个视频，按同一套设置依次处理，逐个显示阶段与进度；支持停止、继续、重试失败项，每个视频保存独立工程。
-- **工程与恢复**：工程自动保存到本机，关闭后可继续；已有 SRT / VTT 字幕可直接导入校对。
+<p align="center">
+  <a href="docs/desktop/lake-bilingual.mp4"><strong>16 秒双语成片</strong></a> · <a href="docs/desktop/README.md">图文教程</a> · <a href="https://github.com/wangshaojie/caption-workbench/issues">反馈问题</a>
+  <br><sub>示例字幕为手写，黄色是中文译文，白色是英文原文。</sub>
+</p>
 
 ## 下载与安装
 
-- **Windows x64 安装版（推荐）**：双击按提示安装，创建快捷方式和卸载项；卸载时可选择是否删除个人文件。
-- **Windows x64 解压绿色版**：完整解压到可写目录（保留 `portable.flag`），双击 `Caption Workbench.exe` 运行。
+| 版本 | 如何启动 |
+| --- | --- |
+| **安装版** · 139 MB | 双击 EXE，按提示选择安装目录。安装后可从快捷方式打开。 |
+| **绿色版** · 174 MB | 把 ZIP **完整解压**到可写目录，保留 `portable.flag`，双击 `Caption Workbench.exe`。 |
 
-两版均包含 Python 3.12 和所需的 Visual C++ 运行库。FFmpeg、识别模型和离线组件在首次使用时按需下载，首次打开不会自动下载；模型和组件默认放在程序旁的 `models`、`components` 目录（安装目录不可写时改用用户应用数据目录），从旧安装版升级会自动复用校验通过的组件。
+两版都内置 Python 3.12 和 Visual C++ 运行库，首次打开不会自动下载模型。也可以从 [GitHub 最新发布页](https://github.com/wangshaojie/caption-workbench/releases/latest) 下载安装包和校验文件。
 
 ## 快速上手
 
-| 步骤 | 操作 |
-| --- | --- |
-| **01 导入视频** | 把视频或音频拖进首页，首次按提示下载 FFmpeg 和 FFprobe（约 91 MB）。 |
-| **02 生成字幕** | 语言保持「自动检测」、模型保留 Small · 均衡，首次下载识别引擎和模型（约 568 MB），显示「可离线识别」后点「生成字幕」。需要双语时先打开「翻译字幕」并选好方式，再点「生成并翻译字幕」。 |
-| **03 校对与样式** | 点时间跳到对应画面，点字幕修改文字和起止时间；右侧分别调整原文和译文样式。 |
-| **04 导出** | 选择压制字幕、添加可切换字幕轨或仅导出字幕文件，选原文、译文或双语，完成后打开成片检查。 |
+[已有 SRT / VTT](#已有字幕) · [双语字幕](#翻译方式) · [导出格式](#导出格式)
 
-默认首次共需下载约 **659 MB**（FFmpeg 约 91 MB、识别引擎约 82 MB、Small 模型约 486 MB）；想少下载一些，可在「设置 → 识别模型」改用 Tiny（约 78 MB）。模型默认优先从魔搭 ModelScope 下载，其次 HF Mirror 和 Hugging Face，也可[切换下载源或手动安装](docs/desktop/README.md#运行环境)。
+### 给视频加上原文字幕
 
-已有 SRT 或 VTT 字幕时，在首页点「导入字幕」即可直接校对，无需识别模型。
+1. **[导入视频](docs/desktop/import.png)**<br>
+   把视频或音频拖到首页，或按 <kbd>Ctrl</kbd> + <kbd>I</kbd>。首次点「安装并导入」，装好 FFmpeg 和 FFprobe 后会自动打开文件。
+2. **[生成字幕](docs/desktop/generate.png)**<br>
+   视频语言选「自动检测」。首次点「安装引擎和 Small 模型」，看到「可离线识别」后点「生成字幕」。
+3. **[校对与样式](#字幕有错怎么办)**<br>
+   点文字定位画面，点右侧的**铅笔**修改文字和时间。试听后点「保存」，再到「原文样式」调整字体和颜色。
+4. **[导出视频](#导出格式)**<br>
+   点「下一步，导出视频」，选「压制字幕到视频」和「原文」，再点「导出带字幕视频 · MP4」。
+
+> [!TIP]
+> 首次按默认设置需另下载约 **659 MB**，包括媒体工具（91 MB）、识别引擎（82 MB）和 Small 模型（486 MB）。想少下载一些，可先在「设置 → 识别模型」下载 Tiny（约 78 MB）并设为默认。安装完成后可断网识别、校对和导出。
+
+### 已有字幕
+
+- **只改字幕**　首页点「导入字幕 → 导入 SRT / VTT」，选择字幕文件并保存为 `.db` 工程。改完点「下一步，导出字幕」。可用[示例 SRT](examples/sample.srt) 试一遍，无需下载识别模型。
+- **把字幕放进视频**　先导入原视频，再点预览区上方的「导入字幕 → 导入 SRT / VTT」。校对后直接进入第 4 步，无需重新识别。
+- **接着上次做**　展开首页的「最近工程」，或按 <kbd>Ctrl</kbd> + <kbd>O</kbd> 打开保存的 `.db` 文件。若预览区提示载入原视频，点「导入视频」重新关联原片。
 
 ## 翻译方式
 
-| 方式 | 适合 | 说明 |
-| --- | --- | --- |
-| **离线翻译（中英）** | 中英互译、长期或断网使用 | 本机 Argos 翻译包，下载后不限量；目前仅支持中文 ↔ 英语。 |
-| **自定义大模型** | 其他语言、人名术语多、需要更准确的译文 | 支持参考上下文和术语表，也可生成「口语配音稿」；需自行配置兼容 Chat Completions 的服务，AI 校正与翻译分别请求，可能分别计费。 |
-| **在线翻译（试用）** | 偶尔翻一小段、不想配置 | MyMemory，免密钥，逐句发送待译文字。匿名每天 5,000 字符，填联系邮箱后每天 50,000 字符；额度按 IP 共享，长片可能中途用完。 |
+在「设置 → 翻译服务」选择翻译方式和目标语言，点「保存设置」。
+
+- **中英互译**　选[离线翻译（中英）](docs/desktop/offline-translation.png)，按方向下载翻译包。未装 faster-whisper 时，先到「运行环境」安装离线推理组件。
+- **统一人名和术语**　选[自定义大模型](docs/desktop/llm-presets.png)，填地址、密钥和模型名，点「测试连接」。翻译时可参考上下文和术语表，也能生成口语配音稿。AI 校正和翻译可能分别计费。
+- **临时试译短片**　选「在线翻译（试用）」。MyMemory 免密钥，每天 5,000 字符，填联系邮箱后为 50,000 字符，额度按 IP 共享。
+
+### 做出和示例一样的双语字幕
+
+- **从英文视频开始**　在第 2 步打开「翻译字幕」，目标语言选中文，点「生成并翻译字幕」。
+- **从英文字幕开始**　在第 3 步点「更多」，目标语言选中文，点「翻译全部」。想先看效果，可以点「翻译选中句」。
+
+在「校对与样式」中，原文选「经典白字」，译文选「亮黄强调」。两行位置都选「底部」，上下顺序选「译文在上」。最后把导出页的**字幕内容设为「双语」**，选压制 MP4 或导出 ASS 即可保留两套样式。
 
 > [!IMPORTANT]
-> 处理私密素材时请选「本地整理」并关闭 AI 校正，翻译选择「离线翻译」或关闭。在线翻译会发送待译文字，AI 校正和自定义大模型还会收到前后文、主题和术语；这些功能都不上传音视频。
+> **私密素材请选「本地整理」，并关闭翻译或选离线翻译。** 音视频留在本机。AI 校正和大模型翻译会发送字幕、前后文、主题和术语，离线翻译不会自动关闭 AI 校正。在线翻译会把待译文字和选填的联系邮箱发给 MyMemory。
 
 ## 字幕有错怎么办
 
-- **个别句子有错字、漏字**：在第 3 步点开那句字幕直接修改，可试听核对；改错可在「历史」中恢复。
-- **人名、术语反复听错**：在「设置 → 文本优化」填写视频主题和人名术语（每行一个，或写成 `误写 → 正确写法`，如 `威斯珀 → Whisper`）。
-- **同音字、标点、口头禅较多**：第 3 步点「文本优化」，选择「本地整理」或「AI 校正」，在「预览修改」中逐条勾选后应用；数字、否定词变化或改动较大的句子默认保留原文。
-- **一小段识别得很差**：第 3 步「更多 → 局部重新识别」，只重识别当前范围。
-- **整片准确率偏低**：换 Medium 或 Large-v3 模型重新生成；普通话视频把「视频语言」固定为「中文」，多音轨视频确认「识别音轨」选对。
-- **改了原文后译文对不上**：点字幕列表旁的「待复核 N」逐句修改，或用「更多 → 重新翻译所有待复核句」。
-- **字幕太长、断行不合适**：「更多 → 字幕断行」调整最大行宽。
-- **已校对好的句子不想被改写**：在编辑字幕时点「锁定」。
+**点文字定位，点铅笔编辑。** 在编辑窗口切换「原文」或「译文」，也可以按毫秒调整起止时间。载入原片后点「试听」，确认无误再保存。
+
+<p align="center"><img src="docs/desktop/edit-cue.png" width="500" alt="编辑字幕窗口，可切换原文和译文、修改起止时间、锁定、试听和保存"></p>
+
+| 遇到的问题 | 操作入口 |
+| --- | --- |
+| 人名或术语反复出错 | 在「设置 → 文本优化」每行填一个词，也可写成 `威斯珀 → Whisper`。回到字幕列表点「文本优化 → 预览修改」，勾选要应用的建议。[查看校正示例](docs/desktop/optimization-review.png) |
+| 只有一小段听错 | 载入原片后点「更多 → 局部重新识别」，设好起点和终点，点「重识别此段」。 |
+| 一行字幕太长 | 点「更多 → 字幕断行」，设置最大行宽后点「重新断行」。需要同时调整译文时勾选「处理译文」。 |
+| 改完原文，旧译文对不上 | 点「待复核」筛选，逐句编辑译文，或点「更多 → 重新翻译所有待复核句」。 |
+| 翻译中途失败 | 恢复连接或补足额度后点「重试翻译」。重新打开工程后，可在「更多」勾选「翻译全部时仅补齐缺失译文」，再点「翻译全部」。 |
+| 担心覆盖已校对的内容 | 在编辑窗口点「锁定」保护该句。需要撤销改动时，在「历史」中恢复之前的版本。 |
+
+## 导出格式
+
+| 预期效果 | [第 4 步的导出设置](docs/desktop/out.png) | 格式 |
+| --- | --- | --- |
+| 字幕固定在画面里 | **压制字幕到视频**，保留预览样式 | MP4 |
+| 观看时可以关闭字幕 | **添加可切换字幕轨**，样式由播放器决定 | MP4 / MKV |
+| 交给剪辑软件或视频平台 | **仅导出字幕文件**，选择通用字幕或网页字幕 | SRT / VTT |
+| 单独保存带样式的字幕 | **仅导出字幕文件**，选择「ASS · 保留样式」 | ASS |
+| 保存所有字幕轨道 | **仅导出字幕文件**，选择「JSON · 全部轨道」 | JSON |
+
+除 JSON 外，可在「字幕内容」中选择原文、译文或双语。只导入音频时，点「下一步，导出字幕」保存独立字幕文件。导出会保留源文件和工程。完成后点「制作下一个视频」，可以沿用本次设置。
+
+## 批量添加字幕
+
+把多个视频一起拖到首页，或点「批量添加字幕 → 选择视频」。首次使用请先装好媒体工具、识别引擎和模型。
+
+1. 在右侧统一选择语言、模型和翻译方式。批量识别使用第一个音轨。
+2. 选好导出方式和字幕内容，点「选择文件夹」指定输出目录。默认保留同名文件，新文件名会追加 `-2`、`-3`。
+3. 点「开始批量处理」。单个视频失败时会继续处理下一个。停止后可继续处理剩余视频，也可以单独重试失败项。
+
+> [!WARNING]
+> 批量模式默认开启「优化文本并自动覆盖原文」，数字和否定词的改动也会直接写入。想保留识别原文，请在开始前关闭此项。每个视频都有独立工程，可在「历史」中恢复。
+
+<details>
+<summary><strong>查看批量处理界面</strong></summary>
+
+![批量处理时，左侧显示每个视频的进度，右侧设置识别、优化、翻译与导出选项。](docs/desktop/batch.png)
+
+[批量处理图文教程](docs/desktop/README.md#批量添加字幕) · [查看完成后的文件列表](docs/desktop/batch-done.png)
+
+</details>
 
 ## 常见问题
 
-- **faster-whisper 和 whisper.cpp 怎么选？** 默认用 faster-whisper（词级时间戳、内置 VAD、支持 CUDA）。想临时换引擎，在「生成字幕 → 高级设置」切换；长期使用可在「设置 → 识别模型」设为默认。两个引擎的模型文件不能混用。
-- **运行组件和模型存在哪？升级要重新下载吗？卸载会删吗？** 两版默认放在程序旁的 `components` 和 `models` 目录（安装目录不可写时改用用户应用数据目录）；从旧安装版升级会自动复用匹配的组件。卸载默认保留模型、工程和设置，勾选「删除个人文件」才会一并清理。
-- **中文错字多，或视频没有声音？** 把「视频语言」固定为「中文」；可先用一小段视频对比 Tiny 和 Small。没有声音时检查「高级设置 → 识别音轨」，多音轨视频可换一轨。
-- **取消识别或中途退出怎么办？** 工程自动保存在本机，回首页从「最近工程」继续。取消的任务保留在第 2 步，可换模型后重新生成；失败任务可在「高级设置 → 任务记录与恢复」中重试。
-- **能同时去掉原文和译文的标点吗？** 可以，在「校对与样式」或导出页打开「去除标点」即可，工程仍保留原始文字。小数点和时间里的冒号也会被去掉（如 `3.14` 显示为 `3 14`），导出前请核对。
+<details>
+<summary><strong>模型下载慢，能换下载源或手动安装吗？</strong></summary>
+
+可以。媒体工具和引擎到「设置 → 运行环境」切换下载源，识别模型到「设置 → 识别模型」切换。faster-whisper 模型默认优先使用魔搭 ModelScope，也可以选 HF Mirror 或 Hugging Face。
+
+[手动安装运行组件](docs/desktop/README.md#运行环境) · [手动放置识别模型](docs/desktop/README.md#手动安装识别模型)
+
+</details>
+
+<details>
+<summary><strong>识别错字多、没有声音，或想换识别引擎怎么办？</strong></summary>
+
+- 普通话视频可把「视频语言」固定为「中文」。支持中、英、日等 14 种语言。先用短片对比 Tiny 和 Small，长片也可试 Medium 或 Large v3。
+- 没有声音时检查「高级设置 → 识别音轨」。若原片本身没有音轨，可以直接导入已有字幕。
+- 默认的 faster-whisper 支持词级时间戳、语音活动检测和 CUDA。想试内置的 whisper.cpp，在「高级设置 → 识别引擎」切换。两个引擎的模型不能混用。
+
+</details>
+
+<details>
+<summary><strong>取消识别、运行失败或中途退出后如何继续？</strong></summary>
+
+取消后，视频保留在第 2 步，确认模型后重新点「生成字幕」。失败任务可到「高级设置 → 任务记录与恢复」重试。已经生成的工程会自动保存在本机，重启后可从「最近工程」继续。
+
+</details>
+
+<details>
+<summary><strong>能同时去掉原文和译文的标点吗？怎么把繁体转成简体？</strong></summary>
+
+在「校对与样式」或导出页打开「去除标点」。工程仍保留原始文字，关闭开关即可恢复标点。小数点和时间中的冒号也会被去掉，例如 `3.14` 会显示成 `3 14`，导出前请核对。已有繁体字幕可点「更多 → 原文转简体」。
+
+</details>
+
+<details>
+<summary><strong>怎样换主题或调整字幕外观？</strong></summary>
+
+「设置 → 外观」可在暗金与暖白浅色之间切换。字幕样式有 8 种预设，也可分别调整原文和译文的字体、字号、颜色、描边、位置与边距。[查看样式设置](docs/desktop/README.md#翻译与样式)
+
+</details>
+
+<details>
+<summary><strong>模型存在哪里？升级或卸载会删除吗？</strong></summary>
+
+默认存放在程序旁的 `models` 和 `components` 目录。安装目录不可写时，安装版会改用用户应用数据目录。升级时会复用校验通过的组件，卸载默认保留模型、工程与设置。勾选「删除个人文件」并确认后才会清理。
+
+在「设置 → 识别模型 → 更改目录」可把模型和离线翻译包迁到其他盘，例如 `D:\字幕模型`。运行组件不会随模型移动。[查看迁移步骤](docs/desktop/README.md#更改模型存储位置)
+
+</details>
 
 ## 文件校验
 
-本版未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip.sha256)。在下载目录打开 PowerShell，运行与你下载的文件对应的那一行，核对输出与校验文件中的第一串字符是否一致。
+v0.3.17 未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.17/Caption-Workbench-0.3.17-win-x64.zip.sha256) 校验文件。在下载目录打开 PowerShell，运行与下载文件对应的那一行。
 
 ```powershell
 (Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.17-Setup-x64.exe').Hash
 (Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.17-win-x64.zip').Hash
 ```
 
-## English
-
-**Caption Workbench** is a Windows desktop app that adds subtitles to your videos. It transcribes speech locally with faster-whisper or whisper.cpp, lets you proofread subtitles and translate them into bilingual subtitles, and exports videos with burned-in subtitles or standalone SRT / VTT / ASS subtitle files. Audio and video stay on your computer. Download the latest Windows x64 installer or portable ZIP from [Releases](https://github.com/wangshaojie/caption-workbench/releases/latest). The app interface is currently in Chinese.
+将输出和校验文件开头的 64 位字符逐位比对，大小写可忽略。若不一致，请重新下载。
 
 ## 开发与文档
 
-桌面端使用 **Electron + Vue**，Python 调用 faster-whisper 或 whisper.cpp 在本机识别语音，SQLite 保存工程与修订历史，FFmpeg 负责音视频处理和导出。项目源码采用 [MIT 许可](LICENSE)，[第三方组件](docs/THIRD_PARTY.md) 各有自己的许可。
+桌面端使用 Electron 和 Vue。Python 调用 faster-whisper 或 whisper.cpp 在本机识别语音，SQLite 保存工程和修订历史，FFmpeg 负责音视频处理与导出。源码采用 [MIT 许可](LICENSE)，[第三方组件](docs/THIRD_PARTY.md) 各有自己的许可。
 
-| 文档 | 内容 |
-| --- | --- |
-| [桌面端图文使用教程](docs/desktop/README.md) | 每个页面的详细操作、字幕样式、缓存与恢复 |
-| [源码运行与命令行](docs/development.md) | Python CLI / API、测试与开发环境 |
-| [桌面构建与发布](desktop/README.md) | Electron 打包、运行库与发布流程 |
-| [翻译与大模型规则](docs/language.md) | 翻译批次、并发、术语表与错误处理 |
-| [更新记录](CHANGELOG.md) | 各版本新增与修复 |
-| [反馈问题](https://github.com/wangshaojie/caption-workbench/issues) | 报告问题或提出建议 |
+- [桌面端图文教程](docs/desktop/README.md) · [翻译与大模型设置](docs/language.md)
+- [源码运行与命令行](docs/development.md) · [桌面构建与发布](desktop/README.md) · [更新记录](CHANGELOG.md)
+
+## English
+
+**Caption Workbench** is a Windows x64 subtitle editor with a Chinese interface. Transcribe speech locally, edit timing and text, or import SRT and VTT files. Export a video with burned-in subtitles, a switchable subtitle track, or a separate subtitle file. Audio and video stay on your computer. Online translation and AI correction send text to the selected provider.
+
+[Download the latest installer or portable ZIP](https://github.com/wangshaojie/caption-workbench/releases/latest) · [Report an issue](https://github.com/wangshaojie/caption-workbench/issues)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="56" viewBox="-4 -4 196 56" role="img" aria-labelledby="title">
+  <title id="title">下载绿色版 ZIP</title>
+  <rect x=".5" y=".5" width="187" height="47" rx="10" fill="#1e232c" stroke="#545b68"/>
+  <path d="M18 14h18v5H18zM20 19v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V19m-9 5h4" fill="none" stroke="#ffd282" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M139 14v20" stroke="#545b68"/>
+  <g font-family="system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif" font-weight="700">
+    <text x="48" y="30" font-size="16" fill="#fff">下载绿色版</text>
+    <text x="163" y="29" font-size="13" fill="#ffd282" text-anchor="middle">ZIP</text>
+  </g>
+</svg>

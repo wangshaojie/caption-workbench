@@ -14,12 +14,12 @@
 ## 下载与安装
 
 <p align="center">
-  <strong>Windows x64</strong> · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.18">v0.3.18</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="#文件校验">文件校验</a>
+  <strong>Windows x64</strong> · <a href="https://github.com/wangshaojie/caption-workbench/releases/tag/v0.3.19">v0.3.19</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="#文件校验">文件校验</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-Setup-x64.exe"><img src="docs/desktop/download-setup.svg" width="196" alt="下载 Windows x64 安装版 EXE（139 MB）"></a>
-  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.19/Caption-Workbench-0.3.19-Setup-x64.exe"><img src="docs/desktop/download-setup.svg" width="196" alt="下载 Windows x64 安装版 EXE（139 MB）"></a>
+  <a href="https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.19/Caption-Workbench-0.3.19-win-x64.zip"><img src="docs/desktop/download-zip.svg" width="196" alt="下载 Windows x64 解压绿色版 ZIP（174 MB）"></a>
 </p>
 
 - **安装版 · 139 MB（推荐）**　双击安装包，按提示安装，以后从快捷方式打开。
@@ -185,9 +185,16 @@
 </details>
 
 <details>
-<summary><strong>模型存在哪里？升级或卸载会删除吗？</strong></summary>
+<summary><strong>模型和运行组件下载到哪里？升级或卸载会删除吗？</strong></summary>
 
-默认存放在程序旁的 `models` 和 `components` 目录。安装目录不可写时，安装版会改用用户应用数据目录。升级时会复用校验通过的组件，卸载默认保留模型、工程与设置。勾选「删除个人文件」并确认后才会清理。
+安装版默认存到**安装文件夹**，绿色版默认存到**解压文件夹**。例如把软件放在 `D:\Caption Workbench`，下载的文件会分开放在以下两个目录。
+
+| 下载内容 | 默认位置 | 查看实际位置 |
+| --- | --- | --- |
+| 识别模型、离线翻译包 | `D:\Caption Workbench\models` | 设置 → 识别模型 |
+| 音视频工具、识别和翻译所需的运行组件 | `D:\Caption Workbench\components` | 设置 → 运行环境 |
+
+请把绿色版解压到可以写入的文件夹。安装版如果没有写入权限，会提示并暂用当前用户的应用数据目录。升级时会复用校验通过的组件。卸载默认保留模型、运行组件、工程与设置，勾选「删除个人文件」并确认后才会清理。
 
 在「设置 → 识别模型 → 更改目录」可把模型和离线翻译包迁到其他盘，例如 `D:\字幕模型`。运行组件不会随模型移动。[查看迁移步骤](docs/desktop/README.md#更改模型存储位置)
 
@@ -195,11 +202,11 @@
 
 ## 文件校验
 
-v0.3.18 未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.18/Caption-Workbench-0.3.18-win-x64.zip.sha256) 校验文件。在下载目录打开 PowerShell，运行与下载文件对应的那一行。
+v0.3.19 未做代码签名。下载对应的 [安装版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.19/Caption-Workbench-0.3.19-Setup-x64.exe.sha256) 或 [绿色版 SHA-256](https://github.com/wangshaojie/caption-workbench/releases/download/v0.3.19/Caption-Workbench-0.3.19-win-x64.zip.sha256) 校验文件。在下载目录打开 PowerShell，运行与下载文件对应的那一行。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.18-Setup-x64.exe').Hash
-(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.18-win-x64.zip').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.19-Setup-x64.exe').Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\Caption-Workbench-0.3.19-win-x64.zip').Hash
 ```
 
 将输出和校验文件开头的 64 位字符逐位比对，大小写可忽略。若不一致，请重新下载。

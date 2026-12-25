@@ -86,6 +86,8 @@ Windows 轻量版包含 Python 3.12、OpenCC、NumPy、py3langid 和 whisper.cpp
 
 ## 开发验证
 
+在 Windows 上，将 `$env:NSISDIR` 指向包含 `makensis.exe` 的 NSIS 根目录，在 `desktop` 中运行 `.\smoke-install-paths.ps1`。脚本在项目的 `.cache` 下单独测试安装步骤，检查「为所有用户安装」时新建的 `models` 和 `components` 是否允许安装账号写入，以及重装时是否保留已有目录的权限和文件。
+
 构建界面后，使用 Playwright 运行 `node smoke-light.cjs`。指定 `CAPTION_TEST_WHEEL` 为媒体组件 wheel 的路径、`CAPTION_TEST_CPP_TINY` 为本地 ggml-tiny.bin 路径，可离线测试手动安装及 whisper.cpp。另一种测试方式是只设置 `CAPTION_TEST_COMPONENT_NETWORK=1`，在线下载约 251 MB 的媒体工具、faster-whisper 及 Tiny，测试首次安装、识别和导出。测试使用独立配置和临时目录，结束后清理。
 
 用 `CAPTION_TEST_TRANSLATION_DIR` 指定离线翻译包目录，再运行 `node smoke-translation.cjs` 测试识别、翻译、停止、续译与双语视频导出。需要 Playwright、FFmpeg 及 `prepare:tiny` 生成的开发资源。额外设置 `CAPTION_TEST_TRANSLATION_NETWORK=1` 会向 MyMemory 查询固定示例 Hello world，并下载英语转中文测试包。测试采用独立配置。

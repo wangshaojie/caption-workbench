@@ -5,6 +5,48 @@
 ; --delete-app-data), also remove the install tree, user data and app-managed
 ; model/cache files, including custom model/cache locations.
 
+; An all-users installation can require elevation even to create a subfolder.
+; Prepare the two download roots now so the installing account can use them
+; later without elevation. Never change permissions on the app or existing data.
+!macro customInstall
+  ${If} $installMode == "all"
+    System::Store "s"
+    ; TOKEN_USER (TokenUser = 1) and its SID fit in 128 bytes. -4 is
+    ; GetCurrentProcessToken(), the read-only process token pseudo-handle.
+    System::Alloc 128
+    Pop $0
+    ${If} $0 P<> 0
+      System::Call 'advapi32::GetTokenInformation(p -4, i 1, p r0, i 128, *i .r1) i.r2'
+      ${If} $2 != 0
+        System::Call '*$0(p .r1)'
+        System::Call 'advapi32::ConvertSidToStringSidW(p r1, *p .r3) i.r2'
+        ${If} $2 != 0
+          System::Call 'kernel32::lstrcpynW(w .r1, p r3, i ${NSIS_MAX_STRLEN})'
+          System::Call 'kernel32::LocalFree(p r3)'
+          ; SYSTEM and administrators retain full access. Only this account
+          ; gets read/write/execute here and Modify on downloaded children.
+          StrCpy $3 "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201bf;;;$1)(A;OICIIO;0x1301bf;;;$1)"
+          System::Call 'advapi32::ConvertStringSecurityDescriptorToSecurityDescriptorW(w r3, i 1, *p .r4, p 0) i.r2'
+          ${If} $2 != 0
+            ; The NSIS stub is x86 even when installing the x64 app.
+            System::Call '*(i 12, p r4, i 0) p.r5'
+            ${If} $5 P<> 0
+              StrCpy $6 "$INSTDIR\models"
+              System::Call 'kernel32::CreateDirectoryW(w r6, p r5)'
+              StrCpy $6 "$INSTDIR\components"
+              System::Call 'kernel32::CreateDirectoryW(w r6, p r5)'
+              System::Free $5
+            ${EndIf}
+            System::Call 'kernel32::LocalFree(p r4)'
+          ${EndIf}
+        ${EndIf}
+      ${EndIf}
+      System::Free $0
+    ${EndIf}
+    System::Store "l"
+  ${EndIf}
+!macroend
+
 !ifdef BUILD_UNINSTALLER
   Var DeletePersonalFilesCheckbox
   Var DeletePersonalFilesState
